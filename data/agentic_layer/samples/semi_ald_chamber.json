@@ -1,0 +1,16 @@
+[
+  {
+    "chamber_id": "ALD-01",
+    "temperature_c": 312.4,
+    "pressure_kpa": 0.15,
+    "cycle_time_ms": 820,
+    "status": "RUNNING"
+  },
+  {
+    "chamber_id": "ALD-01",
+    "temperature_c": 314.1,
+    "pressure_kpa": 0.14,
+    "cycle_time_ms": 805,
+    "status": "RUNNING"
+  }
+]

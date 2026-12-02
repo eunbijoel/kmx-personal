@@ -1,0 +1,22 @@
+{
+  "domain_id": "semiconductor_ald",
+  "title": "Semiconductor — ALD",
+  "version": "1.0.0",
+  "synthetic": true,
+  "description": "Synthetic ALD chamber telemetry profile for domain switching demos. Not production fab data.",
+  "data_formats": ["csv", "json"],
+  "allowed_tools": ["search_datasets", "inspect_dataset", "preprocess_data"],
+  "rulebook_source": "field_dictionary",
+  "ai_models": ["gemma3:12b"],
+  "approval_rules": {
+    "search_datasets": "auto",
+    "inspect_dataset": "auto",
+    "preprocess_data": "auto"
+  },
+  "constraints": {
+    "enable_shell": false,
+    "external_transfer": false
+  },
+  "catalog_keywords": ["ALD", "챔버", "온도", "식각"],
+  "sample_hints": ["semi_ald_chamber.json"]
+}

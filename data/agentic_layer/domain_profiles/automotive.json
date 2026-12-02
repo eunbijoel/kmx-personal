@@ -1,0 +1,22 @@
+{
+  "domain_id": "automotive",
+  "title": "Automotive — EV BMS / telemetry",
+  "version": "1.0.0",
+  "synthetic": false,
+  "description": "Uses existing KMX BMS/workbench samples and automotive catalog entries.",
+  "data_formats": ["csv", "json"],
+  "allowed_tools": ["search_datasets", "inspect_dataset", "preprocess_data"],
+  "rulebook_source": "field_dictionary",
+  "ai_models": ["gemma3:12b"],
+  "approval_rules": {
+    "search_datasets": "auto",
+    "inspect_dataset": "auto",
+    "preprocess_data": "auto"
+  },
+  "constraints": {
+    "enable_shell": false,
+    "external_transfer": false
+  },
+  "catalog_keywords": ["BMS", "battery", "VIN", "EV"],
+  "sample_hints": ["workbench_bms.json", "auto_ev_bms"]
+}

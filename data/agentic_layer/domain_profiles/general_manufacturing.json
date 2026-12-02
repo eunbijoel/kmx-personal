@@ -1,0 +1,21 @@
+{
+  "domain_id": "general_manufacturing",
+  "title": "General Manufacturing",
+  "version": "1.0.0",
+  "synthetic": false,
+  "description": "Default manufacturing domain using KMX platform vocabulary.",
+  "data_formats": ["csv", "json"],
+  "allowed_tools": ["search_datasets", "inspect_dataset", "preprocess_data"],
+  "rulebook_source": "field_dictionary",
+  "ai_models": ["gemma3:12b"],
+  "approval_rules": {
+    "search_datasets": "auto",
+    "inspect_dataset": "auto",
+    "preprocess_data": "auto"
+  },
+  "constraints": {
+    "enable_shell": false,
+    "external_transfer": false
+  },
+  "sample_hints": ["workbench_bms.json", "workbench_sensors.json"]
+}
