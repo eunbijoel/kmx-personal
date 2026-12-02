@@ -10,3 +10,5 @@ data/aas_store/**
 data/agent_workbench/runs/
 data/keti1234!
 .pytest_cache/
+_ref/
+data/agent_runtime/
