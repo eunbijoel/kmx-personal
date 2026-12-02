@@ -7,3 +7,5 @@ asyncpg
 jinja2
 python-multipart
 httpx
+deepagents-code[ollama]>=0.1.62
+langgraph-checkpoint-sqlite
