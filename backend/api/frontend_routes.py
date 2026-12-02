@@ -204,6 +204,11 @@ async def agent_workbench(request: Request) -> HTMLResponse:
     return _render(request, "agent_workbench.html", "Manufacturing AI Agent Workbench")
 
 
+@router.get("/agentic-layer", response_class=HTMLResponse)
+async def agentic_layer(request: Request) -> HTMLResponse:
+    return _render(request, "agentic_layer.html", "KMX Agentic Layer")
+
+
 @router.get("/ui/api/search")
 async def ui_search(q: str) -> JSONResponse:
     query = q.strip() or "온도"

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>KMX Agentic Layer</h2>
+  <p>Natural-language manufacturing tasks via Deep Agents + KMX Tools. Existing Workbench remains at <a href="/agent-workbench">/agent-workbench</a>.</p>
+  <p style="color:#b45309;font-size:13px;">Local Policy Gateway is not K-EDC. Domain rulebooks are not KSA-certified. Shell tools are disabled.</p>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div>
+      <label>Domain Profile</label>
+      <select id="agDomain"></select>
+      <label>Prompt</label>
+      <textarea id="agPrompt" rows="5" style="width:100%">BMS 관련 데이터셋을 검색하고 workbench_bms.json 구조를 확인해줘</textarea>
+    </div>
+    <div>
+      <button class="btn" onclick="planRun()">Plan</button>
+      <button class="btn" onclick="runAgent()">Run Agent</button>
+      <button class="btn secondary" onclick="invokeSearch()">Tool: search only</button>
+      <p id="agStatus"></p>
+    </div>
+  </div>
+</div>
+
+<div class="dataset-layout workbench-layout">
+  <div class="card">
+    <h3>Plan / Policy</h3>
+    <pre id="agPlan" class="wb-pre"></pre>
+  </div>
+  <div class="card">
+    <h3>Events / Tool Trace</h3>
+    <pre id="agEvents" class="wb-pre"></pre>
+  </div>
+  <div class="card">
+    <h3>Evidence</h3>
+    <pre id="agEvidence" class="wb-pre"></pre>
+  </div>
+</div>
+
+<style>
+.workbench-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wb-pre { white-space: pre-wrap; max-height: 460px; overflow: auto; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 8px; }
+@media (max-width: 1100px) { .workbench-layout { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+async function loadDomains() {
+  const res = await fetch('/ui/api/agentic/domains');
+  const data = await res.json();
+  const sel = document.getElementById('agDomain');
+  sel.innerHTML = '';
+  (data.items || []).forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.domain_id;
+    opt.textContent = `${item.title} (${item.domain_id})`;
+    sel.appendChild(opt);
+  });
+}
+
+async function planRun() {
+  document.getElementById('agStatus').textContent = 'Planning...';
+  const res = await fetch('/ui/api/agentic/plan', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      prompt: document.getElementById('agPrompt').value,
+      domain_id: document.getElementById('agDomain').value,
+    }),
+  });
+  const data = await res.json();
+  document.getElementById('agPlan').textContent = JSON.stringify(data, null, 2);
+  document.getElementById('agStatus').textContent = res.ok ? 'Plan ready' : (data.detail || 'Plan failed');
+}
+
+async function runAgent() {
+  document.getElementById('agStatus').textContent = 'Running Deep Agents...';
+  const res = await fetch('/ui/api/agentic/runs', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      prompt: document.getElementById('agPrompt').value,
+      domain_id: document.getElementById('agDomain').value,
+      auto_approve: true,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById('agStatus').textContent = data.detail || 'Run failed';
+    document.getElementById('agEvents').textContent = JSON.stringify(data, null, 2);
+    return;
+  }
+  document.getElementById('agStatus').textContent = `Done: ${data.run_id} status=${data.status}`;
+  document.getElementById('agEvents').textContent = JSON.stringify(data.events || [], null, 2);
+  document.getElementById('agEvidence').textContent = JSON.stringify({
+    run_id: data.run_id,
+    classification: data.classification,
+    tool_selection: data.tool_selection,
+    evidence: data.evidence,
+    model: data.model,
+  }, null, 2);
+}
+
+async function invokeSearch() {
+  const res = await fetch('/ui/api/agentic/tools/invoke', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      tool: 'search_datasets',
+      domain_id: document.getElementById('agDomain').value,
+      args: { query: document.getElementById('agPrompt').value },
+    }),
+  });
+  const data = await res.json();
+  document.getElementById('agEvents').textContent = JSON.stringify(data, null, 2);
+  document.getElementById('agStatus').textContent = res.ok ? 'Tool invoke ok' : (data.detail || 'failed');
+}
+
+loadDomains();
+</script>
+{% endblock %}
