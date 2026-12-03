@@ -29,6 +29,18 @@ flowchart TB
     CP <--> DP
   end
 
+  subgraph AG["Agentic Layer"]
+    BR["kmx_agent Bridge<br/>Deep Agents · LangGraph"]
+    ORCH["Orchestration<br/>도메인 분류 · tool allow-list"]
+    TOOLS["KMX Tools<br/>search · inspect · preprocess · rulebook"]
+    POL["Local Policy Gateway<br/>HITL interrupt · disposition"]
+    WB["Agent Workbench<br/>매핑 HITL · Evidence"]
+    BR --> ORCH
+    ORCH --> TOOLS
+    BR --> POL
+    POL --> WB
+  end
+
   subgraph AI["AI Layer"]
     AIM["예지보전 · 품질검사 · 공정최적화<br/>수요예측 · 에너지최적"]
   end
@@ -48,6 +60,9 @@ flowchart TB
   A --> Gov
   C --> Gov
   Gov --> DS
+  A --> AG
+  DS --> AG
+  AG --> DI
   DS --> AI
   DS --> DI
   DS --> CH
