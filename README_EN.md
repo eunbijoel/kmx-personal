@@ -9,51 +9,64 @@
 
 ## Architecture Overview
 
-```
-┌────────────────────────────────────────────────────────────────┐
-│                   KMX Platform Architecture                    │
-│                                                                │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────┐  │
-│  │ Users/Firms  │  │  AI Agents   │  │ Ext. Connectors(Fed) │  │
-│  └──────┬───────┘  └──────┬───────┘  └──────────┬───────────┘  │
-│         │                 │                     │              │
-│  ╔══════╧═════════════════╧═════════════════════╧══════╗       │
-│  ║             Identity & Governance Layer             ║       │
-│  ║  ┌──────────┐  ┌──────────┐  ┌───────────────────┐  ║       │
-│  ║  │  DID/VC  │  │  ODRL    │  │  Contract Manager │  ║       │
-│  ║  │  Mgmt    │  │Policy Eng│  │  Contract Mgmt    │  ║       │
-│  ║  └──────────┘  └──────────┘  └───────────────────┘  ║       │
-│  ╚═════════════════════════════════════════════════════╝       │
-│                                                                │
-│  ╔═════════════════════════════════════════════════════════╗   │
-│  ║                    Data Space Layer                     ║   │
-│  ║  ┌──────────────────┐    ┌─────────────────────────┐    ║   │
-│  ║  │   Control Plane  │    │      Data Plane         │    ║   │
-│  ║  │  - Negotiation   │◄──►│  - P2P data transfer    │    ║   │
-│  ║  │  - Policy checks │    │  - Format conversion    │    ║   │
-│  ║  │  - Conn. routing │    │  - Data sovereignty     │    ║   │
-│  ║  └──────────────────┘    └─────────────────────────┘    ║   │
-│  ╚═════════════════════════════════════════════════════════╝   │
-│                                                                │
-│  ╔══════════════╗   ╔══════════════════════════════════════╗   │
-│  ║   AI Layer   ║   ║       Data Intelligence Layer        ║   │
-│  ║  ┌─────────┐ ║   ║  ┌──────────┐  ┌──────────────────┐  ║   │
-│  ║  │PredMaint│ ║   ║  │ Metadata │  │Vector Search Eng.│  ║   │
-│  ║  │QualCheck│ ║   ║  │Extraction│  │NL Semantic Search│  ║   │
-│  ║  │ProcessOp│ ║   ║  └──────────┘  └──────────────────┘  ║   │
-│  ║  │DemandFct│ ║   ║  ┌──────────┐  ┌──────────────────┐  ║   │
-│  ║  │EnergyOpt│ ║   ║  │ Ontology │  │  DCAT Catalog    │  ║   │
-│  ║  └─────────┘ ║   ║  │ Mapping  │  │ Dataset Registry │  ║   │
-│  ╚══════════════╝   ║  └──────────┘  └──────────────────┘  ║   │
-│                     ╚══════════════════════════════════════╝   │
-│                                                                │
-│  ╔═════════════════════════════════════════════════════════╗   │
-│  ║        Clearing House (Notarization/Settlement)         ║   │
-│  ║ Hash-chain immutable audit log · usage-based settlement ║   │
-│  ╚═════════════════════════════════════════════════════════╝   │
-└────────────────────────────────────────────────────────────────┘
-```
+```mermaid
+flowchart TB
+  subgraph Actors["Actors"]
+    U["Users / Firms"]
+    A["AI Agents"]
+    C["External Connectors (Federated)"]
+  end
 
+  subgraph Gov["Identity & Governance Layer"]
+    DID["DID/VC Management"]
+    ODRL["ODRL Policy Engine"]
+    CM["Contract Manager"]
+  end
+
+  subgraph DS["Data Space Layer"]
+    CP["Control Plane<br/>Negotiation · Policy checks · Connector routing"]
+    DP["Data Plane<br/>P2P transfer · Format conversion · Data sovereignty"]
+    CP <--> DP
+  end
+
+  subgraph AG["Agentic Layer"]
+    BR["kmx_agent Bridge<br/>Deep Agents · LangGraph"]
+    ORCH["Orchestration<br/>Domain classification · tool allow-list"]
+    TOOLS["KMX Tools<br/>search · inspect · preprocess · rulebook"]
+    POL["Local Policy Gateway<br/>HITL interrupt · disposition"]
+    WB["Agent Workbench<br/>Mapping HITL · Evidence"]
+    BR --> ORCH
+    ORCH --> TOOLS
+    BR --> POL
+    POL --> WB
+  end
+
+  subgraph AI["AI Layer"]
+    AIM["Predictive maintenance · Quality check · Process opt<br/>Demand forecast · Energy opt"]
+  end
+
+  subgraph DI["Data Intelligence Layer"]
+    META["Metadata extraction"]
+    VEC["Vector search · Natural language search"]
+    ONT["Ontology mapping"]
+    CAT["DCAT catalog · Dataset registry"]
+  end
+
+  subgraph CH["Clearing House"]
+    LOG["Hash-chain audit log · Usage settlement"]
+  end
+
+  U --> Gov
+  A --> Gov
+  C --> Gov
+  Gov --> DS
+  A --> AG
+  DS --> AG
+  AG --> DI
+  DS --> AI
+  DS --> DI
+  DS --> CH
+```
 ---
 
 ## Data Flow Diagram
