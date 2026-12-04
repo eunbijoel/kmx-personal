@@ -13,17 +13,20 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
-from deepagents_code.agent import create_cli_agent
+import deepagents_code.agent as _deepagents_agent
+from deepagents_code.agent import _add_interrupt_on, create_cli_agent
 
 from kmx_agent import events as ev
 from kmx_agent.domain.profiles import get_domain_profile
 from kmx_agent.events import AgentEvent
-from kmx_agent.tools.registry import build_langchain_tools
+from kmx_agent.fallback_runtime import run_fallback
+from kmx_agent.tools.registry import TOOL_SPECS, build_langchain_tools
 from manufacturing_agent.llm import configured_ollama_model
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = ROOT_DIR / "data" / "agent_runtime"
 DEFAULT_CWD = DEFAULT_DATA_DIR / "workspace"
+_PENDING_FALLBACK: dict[str, dict[str, Any]] = {}
 
 
 def normalize_model(model: str | None = None) -> str:
@@ -59,6 +62,7 @@ class KmxDeepAgentsBridge:
         model: str | None = None,
         data_dir: Path | str | None = None,
         auto_approve: bool = True,
+        allow_fallback: bool = True,
     ) -> None:
         self.domain_id = domain_id
         self.profile = get_domain_profile(domain_id)
@@ -68,6 +72,7 @@ class KmxDeepAgentsBridge:
         self.cwd = DEFAULT_CWD
         self.cwd.mkdir(parents=True, exist_ok=True)
         self.auto_approve = auto_approve
+        self.allow_fallback = allow_fallback
         self._conn = sqlite3.connect(str(self.data_dir / "checkpoints.sqlite"), check_same_thread=False)
         self._checkpointer = SqliteSaver(self._conn)
         self._agent = None
@@ -76,22 +81,44 @@ class KmxDeepAgentsBridge:
     def agent(self):
         if self._agent is None:
             tools = build_langchain_tools(self.domain_id)
-            self._agent, _ = create_cli_agent(
-                self.model,
-                f"kmx-agentic-{self.domain_id}",
-                tools=tools,
-                system_prompt=SYSTEM_PROMPT
-                + f"\nActive domain profile: {self.domain_id} ({self.profile.get('title')})."
-                + f"\nAllowed tools: {[t.name for t in tools]}.",
-                interactive=False,
-                auto_approve=self.auto_approve,
-                enable_ask_user=False,
-                enable_memory=False,
-                enable_skills=False,
-                enable_shell=False,
-                checkpointer=self._checkpointer,
-                cwd=str(self.cwd),
-            )
+            # Extend deepagents HITL map so KMX custom tools can interrupt when
+            # auto_approve=False (stock map only covers shell/file/web tools).
+            original = _deepagents_agent._add_interrupt_on
+
+            def _kmx_interrupt_on(**kwargs):  # type: ignore[no-untyped-def]
+                mapping = dict(original(**kwargs))
+                sample = next(iter(mapping.values()), None)
+                when = sample.get("when") if isinstance(sample, dict) else None
+                for name in TOOL_SPECS:
+                    cfg: dict[str, Any] = {
+                        "allowed_decisions": ["approve", "reject"],
+                        "description": f"Approve KMX tool `{name}`",
+                    }
+                    if when is not None:
+                        cfg["when"] = when
+                    mapping[name] = cfg
+                return mapping
+
+            _deepagents_agent._add_interrupt_on = _kmx_interrupt_on  # type: ignore[assignment]
+            try:
+                self._agent, _ = create_cli_agent(
+                    self.model,
+                    f"kmx-agentic-{self.domain_id}",
+                    tools=tools,
+                    system_prompt=SYSTEM_PROMPT
+                    + f"\nActive domain profile: {self.domain_id} ({self.profile.get('title')})."
+                    + f"\nAllowed tools: {[t.name for t in tools]}.",
+                    interactive=False,
+                    auto_approve=self.auto_approve,
+                    enable_ask_user=False,
+                    enable_memory=False,
+                    enable_skills=False,
+                    enable_shell=False,
+                    checkpointer=self._checkpointer,
+                    cwd=str(self.cwd),
+                )
+            finally:
+                _deepagents_agent._add_interrupt_on = original  # type: ignore[assignment]
         return self._agent
 
     def reset_agent(self) -> None:
@@ -182,15 +209,98 @@ class KmxDeepAgentsBridge:
         events: list[dict[str, Any]] = []
         yield_status = ev.status(f"Running domain={self.domain_id} model={self.model}")
         events.append(yield_status.to_dict())
+        events.append(
+            ev.trace(
+                "execution_path",
+                "native_attempt",
+                engine="deepagents-code",
+                allow_fallback=self.allow_fallback,
+            ).to_dict()
+        )
         for event in self._map_stream(
             {"messages": [HumanMessage(content=prompt)]},
             thread_id=tid,
         ):
             events.append(event.to_dict())
+
+        err_text = " ".join(
+            str((e.get("data") or {}).get("message") or "")
+            for e in events
+            if e.get("type") == "error"
+        )
+        native_tools_unsupported = (
+            "does not support tools" in err_text.lower() or "support tools" in err_text.lower()
+        )
+        has_native_tools = any(e.get("type") == "tool_call" for e in events) and not native_tools_unsupported
+
+        if has_native_tools:
+            events.append(
+                ev.trace("execution_path", "native", engine="deepagents-code", model=self.model).to_dict()
+            )
+            return tid, events
+
+        if native_tools_unsupported or any(e.get("type") == "error" for e in events):
+            events.append(
+                ev.trace(
+                    "native_tool_calling",
+                    "failed",
+                    model=self.model,
+                    error=err_text[:500] or "native agent error",
+                ).to_dict()
+            )
+            if not self.allow_fallback:
+                events.append(
+                    ev.trace(
+                        "execution_path",
+                        "native_failed",
+                        engine="deepagents-code",
+                        fallback="disabled",
+                    ).to_dict()
+                )
+                return tid, events
+            events.append(
+                ev.trace(
+                    "fallback",
+                    "Native Deep Agents tool-calling unsupported or failed; using KMX tool router",
+                    model=self.model,
+                ).to_dict()
+            )
+            fb_tid, fb_events, plan = run_fallback(
+                prompt,
+                domain_id=self.domain_id,
+                auto_approve=self.auto_approve,
+            )
+            if plan.get("pending_actions"):
+                _PENDING_FALLBACK[fb_tid] = {
+                    "prompt": prompt,
+                    "domain_id": self.domain_id,
+                    "actions": plan["pending_actions"],
+                }
+            return fb_tid, events + fb_events
+
+        events.append(
+            ev.trace("execution_path", "native", engine="deepagents-code", model=self.model).to_dict()
+        )
         return tid, events
 
     def resume(self, thread_id: str, decisions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         events: list[dict[str, Any]] = [ev.status("Resuming after HITL").to_dict()]
+        pending = _PENDING_FALLBACK.pop(thread_id, None)
+        if pending is not None:
+            approved = [d for d in decisions if (d.get("type") or "").lower() == "approve"]
+            if not approved:
+                events.append(ev.error("All actions rejected by human").to_dict())
+                events.append(ev.done(interrupted=False).to_dict())
+                return events
+            _fb_tid, fb_events, _plan = run_fallback(
+                pending["prompt"],
+                domain_id=pending["domain_id"],
+                auto_approve=True,
+                pending_actions=pending["actions"],
+            )
+            # Drop the interrupt/done from a fresh plan; execute approved actions only.
+            return events + [e for e in fb_events if e.get("type") != "status"]
+
         for event in self._map_stream(Command(resume={"decisions": decisions}), thread_id=thread_id):
             events.append(event.to_dict())
         return events
