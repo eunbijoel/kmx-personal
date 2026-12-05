@@ -1,21 +1,32 @@
 {
   "domain_id": "general_manufacturing",
   "title": "General Manufacturing",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "synthetic": false,
-  "description": "Default manufacturing domain using KMX platform vocabulary.",
+  "description": "Default manufacturing domain using KMX platform vocabulary and full tool set.",
   "data_formats": ["csv", "json"],
-  "allowed_tools": ["search_datasets", "inspect_dataset", "preprocess_data"],
+  "allowed_tools": ["search_datasets", "inspect_dataset", "preprocess_data", "rulebook_lookup"],
   "rulebook_source": "field_dictionary",
-  "ai_models": ["gemma3:12b"],
+  "ai_models": ["gemma4:31b", "gemma3:12b"],
   "approval_rules": {
     "search_datasets": "auto",
     "inspect_dataset": "auto",
-    "preprocess_data": "auto"
+    "preprocess_data": "auto",
+    "rulebook_lookup": "auto"
   },
   "constraints": {
     "enable_shell": false,
     "external_transfer": false
   },
+  "execution_constraints": {
+    "max_tool_calls": 6,
+    "path_allow_globs": ["*.json", "*.csv", "data/**"]
+  },
+  "preprocess_rules": {
+    "mode": "manufacturing_default",
+    "required_quality_keys": ["ok", "warn", "error"],
+    "annotate_domain": "general_manufacturing"
+  },
+  "catalog_keywords": [],
   "sample_hints": ["workbench_bms.json", "workbench_sensors.json"]
 }

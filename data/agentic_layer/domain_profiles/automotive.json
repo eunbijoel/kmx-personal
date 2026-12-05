@@ -1,21 +1,31 @@
 {
   "domain_id": "automotive",
   "title": "Automotive — EV BMS / telemetry",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "synthetic": false,
-  "description": "Uses existing KMX BMS/workbench samples and automotive catalog entries.",
+  "description": "EV BMS-focused domain: preprocess stays enabled with BMS alias focus; paths limited to BMS/workbench/auto samples.",
   "data_formats": ["csv", "json"],
   "allowed_tools": ["search_datasets", "inspect_dataset", "preprocess_data"],
   "rulebook_source": "field_dictionary",
-  "ai_models": ["gemma3:12b"],
+  "ai_models": ["gemma4:31b", "gemma3:12b"],
   "approval_rules": {
     "search_datasets": "auto",
     "inspect_dataset": "auto",
-    "preprocess_data": "auto"
+    "preprocess_data": "approval_required"
   },
   "constraints": {
     "enable_shell": false,
     "external_transfer": false
+  },
+  "execution_constraints": {
+    "max_tool_calls": 4,
+    "path_allow_globs": ["workbench_bms*", "auto_*", "*bms*", "data/agent_workbench/samples/workbench_bms*", "data/agent_workbench/samples/workbench_sensors*"]
+  },
+  "preprocess_rules": {
+    "mode": "automotive_bms",
+    "prefer_field_aliases": ["bms", "vin", "soc", "battery"],
+    "required_quality_keys": ["ok", "warn", "error"],
+    "annotate_domain": "automotive"
   },
   "catalog_keywords": ["BMS", "battery", "VIN", "EV"],
   "sample_hints": ["workbench_bms.json", "auto_ev_bms"]

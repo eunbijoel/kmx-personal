@@ -1,21 +1,31 @@
 {
   "domain_id": "semiconductor_ald",
   "title": "Semiconductor — ALD",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "synthetic": true,
-  "description": "Synthetic ALD chamber telemetry profile for domain switching demos. Not production fab data.",
+  "description": "Synthetic ALD profile. Preprocess is intentionally disallowed; rulebook uses mock adapter; paths restricted to ALD samples.",
   "data_formats": ["csv", "json"],
-  "allowed_tools": ["search_datasets", "inspect_dataset", "preprocess_data"],
-  "rulebook_source": "field_dictionary",
-  "ai_models": ["gemma3:12b"],
+  "allowed_tools": ["search_datasets", "inspect_dataset", "rulebook_lookup"],
+  "rulebook_source": "mock",
+  "ai_models": ["gemma4:31b", "qwen2.5:14b", "qwen2.5:7b", "gemma3:12b"],
   "approval_rules": {
     "search_datasets": "auto",
     "inspect_dataset": "auto",
-    "preprocess_data": "auto"
+    "rulebook_lookup": "auto",
+    "preprocess_data": "blocked"
   },
   "constraints": {
     "enable_shell": false,
     "external_transfer": false
+  },
+  "execution_constraints": {
+    "max_tool_calls": 3,
+    "path_allow_globs": ["semi_ald*", "*ald*", "data/agentic_layer/samples/*", "data/agent_workbench/samples/semi_*"]
+  },
+  "preprocess_rules": {
+    "mode": "disabled_for_domain",
+    "annotate_domain": "semiconductor_ald",
+    "note": "preprocess_data not in allowed_tools"
   },
   "catalog_keywords": ["ALD", "챔버", "온도", "식각"],
   "sample_hints": ["semi_ald_chamber.json"]
