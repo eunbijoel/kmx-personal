@@ -17,6 +17,10 @@ def _load_profile(domain_id: str) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def clear_profile_cache() -> None:
+    _load_profile.cache_clear()
+
+
 def list_domain_profiles() -> list[dict[str, Any]]:
     items = []
     if not PROFILES_DIR.exists():
