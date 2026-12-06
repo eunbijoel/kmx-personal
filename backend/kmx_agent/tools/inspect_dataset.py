@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from kmx_agent.domain.adaptation import path_allowed
 from kmx_agent.tools.common import tool_result
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
@@ -61,9 +62,26 @@ def _infer_type(values: list[Any]) -> str:
     return "string"
 
 
-def inspect_dataset(path_or_name: str, *, max_rows: int = 5) -> dict[str, Any]:
+def inspect_dataset(
+    path_or_name: str,
+    *,
+    max_rows: int = 5,
+    domain_id: str = "general_manufacturing",
+) -> dict[str, Any]:
     """Inspect CSV/JSON manufacturing dataset structure, types, and missingness."""
     started = time.perf_counter()
+    gate = path_allowed(path_or_name, domain_id)
+    if not gate.get("allowed"):
+        return tool_result(
+            tool="inspect_dataset",
+            ok=False,
+            error=gate.get("reason") or "path not allowed for domain",
+            data={"domain_constraint": gate},
+            started=started,
+            read_only=True,
+            requires_approval=False,
+            used_data=[path_or_name],
+        )
     try:
         path = _resolve_path(path_or_name)
         records = _load_records(path)
