@@ -8,13 +8,14 @@ import httpx
 
 OLLAMA_GENERATE_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 # Prefer locally common models; override with OLLAMA_MODEL.
-DEFAULT_OLLAMA_MODEL = "gemma3:12b"
+DEFAULT_OLLAMA_MODEL = "gemma4:31b"
 PREFERRED_OLLAMA_MODELS = (
     os.getenv("OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL),
+    "gemma4:31b",
     "gemma3:12b",
-    "qwen3:14b",
-    "llama3.2",
-    "mistral",
+    "qwen2.5:14b",
+    "qwen2.5:7b",
+    "llama3.1:8b",
 )
 PROMPT_VERSION = "mapping-v1"
 
