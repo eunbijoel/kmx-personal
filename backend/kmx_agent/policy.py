@@ -13,6 +13,7 @@ DEFAULT_POLICY: dict[str, str] = {
     "search_datasets": "auto",
     "inspect_dataset": "auto",
     "preprocess_data": "auto",
+    "rulebook_lookup": "auto",
     "register_catalog": "approval_required",
     "modify_source_data": "approval_required",
     "external_transfer": "blocked",
