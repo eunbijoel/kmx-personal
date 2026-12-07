@@ -1,7 +1,7 @@
 fastapi
 uvicorn[standard]
 pydantic
-sqlalchemy
+sqlalchemy[asyncio]
 aiosqlite
 asyncpg
 jinja2

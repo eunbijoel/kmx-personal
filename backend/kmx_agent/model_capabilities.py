@@ -129,7 +129,12 @@ def probe_chat_tools(model: str, *, base_url: str | None = None, timeout: float 
         }
 
 
-def probe_installed_models(*, base_url: str | None = None) -> dict[str, Any]:
+def probe_installed_models(
+    *,
+    base_url: str | None = None,
+    only_models: list[str] | None = None,
+) -> dict[str, Any]:
+    """Probe installed models; ``only_models`` limits live probes (each one loads the model)."""
     base = (base_url or ollama_base_url()).rstrip("/")
     preferred = configured_ollama_model()
     try:
@@ -144,6 +149,10 @@ def probe_installed_models(*, base_url: str | None = None) -> dict[str, Any]:
             "download_required_for_native": True,
             "note": "Ollama unreachable; no model download attempted.",
         }
+
+    if only_models:
+        wanted = set(only_models)
+        installed = [row for row in installed if str(row.get("name") or "") in wanted]
 
     probes = []
     for row in installed:

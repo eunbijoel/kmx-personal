@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 ExecutionPath = Literal["native", "fallback", "native_failed", "policy_blocked", "keyword_router", "unknown"]
@@ -14,6 +15,93 @@ def extract_tool_calls(events: list[dict[str, Any]]) -> list[str]:
         if name:
             names.append(str(name))
     return names
+
+
+KMX_TOOL_NAMES = frozenset({"search_datasets", "inspect_dataset", "preprocess_data", "rulebook_lookup"})
+
+
+def tool_content_ok(content: Any) -> bool | None:
+    """The KMX tool payload's own ``ok`` flag, or None when content is not a KMX tool_result JSON."""
+    if not isinstance(content, str) or not content.lstrip().startswith("{"):
+        return None
+    try:
+        payload = json.loads(content)
+    except json.JSONDecodeError:
+        return None
+    if isinstance(payload, dict) and isinstance(payload.get("ok"), bool):
+        return payload["ok"]
+    return None
+
+
+def tool_result_ok(data: dict[str, Any]) -> bool:
+    parsed = tool_content_ok(data.get("content"))
+    return parsed if parsed is not None else bool(data.get("ok", True))
+
+
+def extract_executed_tools(events: list[dict[str, Any]]) -> list[str]:
+    """Tools that actually returned a result (requests rejected by HITL are excluded)."""
+    return [
+        str((e.get("data") or {}).get("name"))
+        for e in events
+        if e.get("type") == "tool_result" and (e.get("data") or {}).get("name")
+    ]
+
+
+def extract_successful_tools(events: list[dict[str, Any]]) -> list[str]:
+    return [
+        str((e.get("data") or {}).get("name"))
+        for e in events
+        if e.get("type") == "tool_result" and tool_result_ok(e.get("data") or {})
+    ]
+
+
+def tool_results_with_errors(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    for e in events:
+        data = e.get("data") or {}
+        if e.get("type") != "tool_result" or tool_result_ok(data):
+            continue
+        out.append({"name": data.get("name"), "content_preview": str(data.get("content") or "")[:300]})
+    return out
+
+
+def non_kmx_tool_calls(events: list[dict[str, Any]]) -> list[str]:
+    return [name for name in extract_tool_calls(events) if name not in KMX_TOOL_NAMES]
+
+
+def rejected_tool_requests(events: list[dict[str, Any]]) -> list[str]:
+    return [
+        str((e.get("data") or {}).get("detail") or "")
+        for e in events
+        if e.get("type") == "trace" and (e.get("data") or {}).get("step") == "tool_not_executed"
+    ]
+
+
+def timed_out(events: list[dict[str, Any]]) -> bool:
+    return any(
+        e.get("type") == "trace" and (e.get("data") or {}).get("step") == "timeout" for e in events
+    )
+
+
+def final_answer_text(events: list[dict[str, Any]]) -> str:
+    texts = [
+        str((e.get("data") or {}).get("text") or "")
+        for e in events
+        if e.get("type") == "assistant_end"
+    ]
+    return texts[-1].strip() if texts else ""
+
+
+def tool_selection_precision(predicted: list[str], expected: list[str]) -> float | None:
+    """Share of distinct predicted tools that were expected; None when nothing was predicted."""
+    pred = set(predicted)
+    if not pred:
+        return None
+    return len(pred & set(expected)) / len(pred)
+
+
+def tool_set_exact_match(predicted: list[str], expected: list[str]) -> bool:
+    return set(predicted) == set(expected)
 
 
 def extract_tool_results(events: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -474,11 +474,15 @@ def run_hitl_interrupt_resume(
     return report
 
 
-def run_model_tool_probe(*, results_dir: Path | None = None) -> dict[str, Any]:
+def run_model_tool_probe(
+    *,
+    results_dir: Path | None = None,
+    only_models: list[str] | None = None,
+) -> dict[str, Any]:
     from kmx_agent.model_capabilities import probe_installed_models
 
     run_id = f"eval-model-probe-{uuid.uuid4().hex[:10]}"
-    probe = probe_installed_models()
+    probe = probe_installed_models(only_models=only_models)
     report = {
         "run_id": run_id,
         "created_at": _utc_now(),
@@ -618,7 +622,7 @@ def run_comparative_evaluation(*, results_dir: Path | None = None) -> dict[str, 
     Unsupported conditions are marked N/A rather than counted as success.
     """
     out_dir = Path(results_dir or DEFAULT_RESULTS_DIR)
-    probe = run_model_tool_probe(results_dir=out_dir)
+    probe = run_model_tool_probe(results_dir=out_dir, only_models=[configured_ollama_model()])
     capable = list(probe.get("tools_capable_models") or [])
 
     keyword = run_keyword_router_benchmark(results_dir=out_dir)
