@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import time
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -18,6 +19,7 @@ from deepagents_code.agent import _add_interrupt_on, create_cli_agent
 
 from kmx_agent import events as ev
 from kmx_agent.domain.profiles import get_domain_profile
+from kmx_agent.evaluation.metrics import tool_content_ok
 from kmx_agent.events import AgentEvent
 from kmx_agent.fallback_runtime import run_fallback
 from kmx_agent.tools.registry import TOOL_SPECS, build_langchain_tools
@@ -26,6 +28,9 @@ from manufacturing_agent.llm import configured_ollama_model
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = ROOT_DIR / "data" / "agent_runtime"
 DEFAULT_CWD = DEFAULT_DATA_DIR / "workspace"
+DEFAULT_TIMEOUT_S = float(os.getenv("KMX_AGENT_TIMEOUT_S", "300"))
+# deepagents requires read_file (offloaded large tool results); write/edit/delete/ls/glob/grep/execute stay off.
+FS_TOOLS_ALLOWLIST = ["read_file"]
 _PENDING_FALLBACK: dict[str, dict[str, Any]] = {}
 
 
@@ -49,7 +54,14 @@ Use only the provided KMX tools. Do not invent catalog entries or file paths.
 Prefer tools over guessing. Reply in the user's language.
 For dataset paths, prefer sample filenames such as workbench_bms.json or semi_ald_chamber.json when the user does not specify a path.
 Never claim K-EDC, official KSA certification, or external enterprise connectors were called unless a tool result explicitly says so.
+If a human reviewer rejects a tool call, do not request that tool again, or another tool for the same step, in this turn.
+Tell the user which step was not executed and do not report results for it.
 """
+
+DEFAULT_REJECT_MESSAGE = (
+    "Human reviewer rejected this action, so it was not executed. Do not retry it; "
+    "tell the user this step was not performed."
+)
 
 
 class KmxDeepAgentsBridge:
@@ -63,6 +75,7 @@ class KmxDeepAgentsBridge:
         data_dir: Path | str | None = None,
         auto_approve: bool = True,
         allow_fallback: bool = True,
+        timeout_s: float | None = None,
     ) -> None:
         self.domain_id = domain_id
         self.profile = get_domain_profile(domain_id)
@@ -73,6 +86,7 @@ class KmxDeepAgentsBridge:
         self.cwd.mkdir(parents=True, exist_ok=True)
         self.auto_approve = auto_approve
         self.allow_fallback = allow_fallback
+        self.timeout_s = DEFAULT_TIMEOUT_S if timeout_s is None else timeout_s
         self._conn = sqlite3.connect(str(self.data_dir / "checkpoints.sqlite"), check_same_thread=False)
         self._checkpointer = SqliteSaver(self._conn)
         self._agent = None
@@ -114,6 +128,7 @@ class KmxDeepAgentsBridge:
                     enable_memory=False,
                     enable_skills=False,
                     enable_shell=False,
+                    fs_tools=list(FS_TOOLS_ALLOWLIST),
                     checkpointer=self._checkpointer,
                     cwd=str(self.cwd),
                 )
@@ -151,8 +166,15 @@ class KmxDeepAgentsBridge:
     def _map_stream(self, stream_input: Any, *, thread_id: str) -> Iterator[AgentEvent]:
         final_text = ""
         config = self._config(thread_id)
+        started = time.perf_counter()
         try:
             for chunk in self.agent.stream(stream_input, stream_mode="updates", config=config):
+                elapsed = time.perf_counter() - started
+                if self.timeout_s and elapsed > self.timeout_s:
+                    yield ev.trace("timeout", f"{elapsed:.1f}s", timeout_s=self.timeout_s)
+                    yield ev.error(f"Agent run timed out after {elapsed:.1f}s (limit {self.timeout_s:.0f}s)")
+                    yield ev.done(interrupted=False)
+                    return
                 if not isinstance(chunk, dict):
                     continue
                 for node, update in chunk.items():
@@ -187,9 +209,22 @@ class KmxDeepAgentsBridge:
                             content = _content_text(m.content)
                             name = getattr(m, "name", None) or "tool"
                             call_id = str(getattr(m, "tool_call_id", "") or "")
-                            ok = not content.lower().startswith("error")
+                            parsed_ok = tool_content_ok(content)
+                            ok = parsed_ok if parsed_ok is not None else not content.lower().startswith("error")
                             yield ev.tool_result(name, content[:12000], call_id=call_id, ok=ok)
                             yield ev.trace("tool_result", name, ok=ok)
+                    else:
+                        # Middleware-synthesized ToolMessages (e.g. HITL reject) mean the tool did not run.
+                        for m in update.get("messages") or []:
+                            if not isinstance(m, ToolMessage):
+                                continue
+                            yield ev.trace(
+                                "tool_not_executed",
+                                getattr(m, "name", None) or "tool",
+                                node=node,
+                                call_id=str(getattr(m, "tool_call_id", "") or ""),
+                                reason=_content_text(m.content)[:500],
+                            )
         except Exception as exc:  # noqa: BLE001
             yield ev.error(str(exc))
             yield ev.done(interrupted=False)
@@ -301,6 +336,12 @@ class KmxDeepAgentsBridge:
             # Drop the interrupt/done from a fresh plan; execute approved actions only.
             return events + [e for e in fb_events if e.get("type") != "status"]
 
+        decisions = [
+            {**d, "message": DEFAULT_REJECT_MESSAGE}
+            if (d.get("type") or "").lower() == "reject" and not d.get("message")
+            else d
+            for d in decisions
+        ]
         for event in self._map_stream(Command(resume={"decisions": decisions}), thread_id=thread_id):
             events.append(event.to_dict())
         return events
