@@ -1,7 +1,7 @@
 {
   "domain_id": "general_manufacturing",
   "title": "General Manufacturing",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "synthetic": false,
   "description": "Default manufacturing domain using KMX platform vocabulary and full tool set.",
   "data_formats": ["csv", "json"],
@@ -24,7 +24,7 @@
   },
   "preprocess_rules": {
     "mode": "manufacturing_default",
-    "required_quality_keys": ["ok", "warn", "error"],
+    "required_quality_keys": ["OK", "WARNING", "CRITICAL", "INVALID"],
     "annotate_domain": "general_manufacturing"
   },
   "catalog_keywords": [],

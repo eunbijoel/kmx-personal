@@ -1,7 +1,7 @@
 {
   "domain_id": "automotive",
   "title": "Automotive — EV BMS / telemetry",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "synthetic": false,
   "description": "EV BMS-focused domain: preprocess stays enabled with BMS alias focus; paths limited to BMS/workbench/auto samples.",
   "data_formats": ["csv", "json"],
@@ -24,7 +24,7 @@
   "preprocess_rules": {
     "mode": "automotive_bms",
     "prefer_field_aliases": ["bms", "vin", "soc", "battery"],
-    "required_quality_keys": ["ok", "warn", "error"],
+    "required_quality_keys": ["OK", "WARNING", "CRITICAL", "INVALID"],
     "annotate_domain": "automotive"
   },
   "catalog_keywords": ["BMS", "battery", "VIN", "EV"],
