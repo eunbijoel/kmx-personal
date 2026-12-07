@@ -28,6 +28,14 @@ Latest narrative report: [evaluation_report.md](./evaluation_report.md)
 - **B (llm):** Ollama JSON tool selection (`method=llm`)  
 - **Live:** bridge execution with real KMX tools; record native tool-calling failures without masking  
 
+## Paper experiments (B0–B3)
+
+Runner: `backend/scripts/run_paper_experiments.py` (`env`, `e2e`, `hitl`, `compare`, `rescore`)  
+Tables: `backend/scripts/build_paper_tables.py` → [comparison_results.md](./comparison_results.md)  
+Reports: [native_e2e_report.md](./native_e2e_report.md), [evaluation_report.md](./evaluation_report.md)
+
+`rescore` recomputes scores from stored events into `<run_id>-rescored.json`; it does not re-run agents and keeps the original file.
+
 ## Tests
 
 - Unit/API: `tests/test_agentic_layer.py` (default CI path: `-m "not integration"`)  

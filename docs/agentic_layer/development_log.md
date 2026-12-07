@@ -42,3 +42,17 @@
 - Compare artifact: `eval-compare-b114a272ce`; report: `docs/agentic_layer/native_domain_eval_report.md`
 - Pytest `-m "not integration"`: **41 passed**
 - No model download (awaiting user approval); no push/PR
+
+## Session 2026-12-07 — GPU native E2E and B0–B3 evaluation
+
+- Environment: 2× RTX 5090, Ollama 0.40.16, `gemma4:31b` (already installed; no download), Python 3.12.14 venv, deepagents-code 0.1.88
+- Native E2E on the ALD prompt: `eval-native-e2e-1469cbd7f0` 5/5 (general); ALD with gateway on is blocked by the local gateway; ALD gateway-off ablation `eval-native-e2e-nogateway-2c7e2fd35e`
+- Bug fixes (no fallback substitution):
+  - f86a494: `fs_tools=["read_file"]`, run timeout, `tool_not_executed` trace
+  - 11c554a: reject re-request loop (prompt rule + default reject message); domain `required_quality_keys`
+  - b196b01: native `tool_result.ok` read from the KMX payload; rescore command
+- Experiment harness: `kmx_agent/evaluation/{experiments,experiment_tasks,environment}.py`, `scripts/run_paper_experiments.py`, `scripts/build_paper_tables.py`
+- Comparison `eval-paper-compare-9fd7a57be1` (324 rows), ablation `eval-paper-compare-nogateway-f78c3334fc`, HITL `eval-paper-hitl-1f69515be5` → `eval-paper-hitl-9584d31bed`; comparison files rescored into `*-rescored.json` (originals kept)
+- Reports: `native_e2e_report.md`, `comparison_results.md` (generated), `evaluation_report.md` (current section + history)
+- Pytest `-m "not integration"`: **51 passed**
+- No push/PR
