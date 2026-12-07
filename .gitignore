@@ -12,3 +12,5 @@ data/keti1234!
 .pytest_cache/
 _ref/
 data/agent_runtime/
+data/agentic_layer/eval_results/
+!data/agentic_layer/eval_results/.gitkeep

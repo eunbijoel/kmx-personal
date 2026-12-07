@@ -24,3 +24,21 @@
 - Regression: `pytest -m "not integration"` → **36 passed**
 - Live Deep Agents `@integration` test present but optional
 - No remote push/PR
+
+### Evaluation / Live E2E (same day)
+- Ollama model: `gemma3:12b` only; **native tool-calling unsupported** (HTTP 400)
+- Added `fallback_runtime` + bridge recovery; HITL interrupt/resume via fallback
+- Harness metrics + keyword vs LLM selection + 3-domain live suite
+- Artifacts: `eval-full-fe70572fa8`, `eval-select-f579f192df`, `eval-live-b8c56b755d`, `eval-hitl-0f98772cd5`
+- Report: `docs/agentic_layer/evaluation_report.md`
+- Pytest `-m "not integration"`: **39 passed**
+- Remote push/PR: **not performed**
+
+### Native probe + Domain adaptation (same day)
+- Live model probe: only `gemma3:12b`; tools unsupported → Native / Domain-Adaptive Native = **N/A**
+- Native vs Fallback metrics separated (`native_tool_calling_success_rate` ≠ fallback e2e)
+- Domain profiles v1.1: differentiated tools, preprocess rules, rulebook, path gates, ai_models
+- New: `rulebook_lookup`, `model_capabilities`, comparative harness
+- Compare artifact: `eval-compare-b114a272ce`; report: `docs/agentic_layer/native_domain_eval_report.md`
+- Pytest `-m "not integration"`: **41 passed**
+- No model download (awaiting user approval); no push/PR
