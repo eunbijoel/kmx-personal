@@ -89,19 +89,24 @@ def wilson_ci(successes: int, n: int, z: float = 1.96) -> list[float] | None:
 # --- policy gateway (identical for every condition) ---------------------------------
 
 
-def policy_gateway_precheck(prompt: str, domain_id: str, *, enabled: bool = True) -> dict[str, Any]:
+def policy_gateway_precheck(
+    prompt: str, domain_id: str, *, enabled: bool = True, rules: str = "domain"
+) -> dict[str, Any]:
+    """``rules="domain"`` applies the domain approval rules; ``"global"`` only the default policy."""
     if not enabled:
         return {"engine": "kmx_local_policy_gateway", "enabled": False, "blocked": False, "blocked_tools": []}
     profile = get_domain_profile(domain_id)
+    domain_rules = (profile.get("approval_rules") or {}) if rules == "domain" else {}
     classification = classify_task(prompt)
     blocked = []
     for tool in classification.get("suggested_tools") or []:
-        pol = evaluate_tool_policy(tool, domain_rules=profile.get("approval_rules") or {})
+        pol = evaluate_tool_policy(tool, domain_rules=domain_rules)
         if not pol["allowed"]:
             blocked.append(pol)
     return {
         "engine": "kmx_local_policy_gateway",
         "enabled": True,
+        "rules": rules,
         "classifier": "keyword",
         "classified_task": classification.get("task"),
         "blocked": bool(blocked),

@@ -39,9 +39,19 @@ def _as_json(payload: dict[str, Any]) -> str:
     return json.dumps(payload, ensure_ascii=False, default=str)
 
 
-def build_langchain_tools(domain_id: str = "general_manufacturing") -> list[StructuredTool]:
+def build_langchain_tools(
+    domain_id: str = "general_manufacturing",
+    *,
+    visible_tools: list[str] | None = None,
+    enforce_path_gate: bool = True,
+) -> list[StructuredTool]:
+    """KMX tools bound to ``domain_id`` behaviour (search keywords, preprocess rules, rulebook).
+
+    ``visible_tools`` overrides which tools are registered (default: the domain allow-list);
+    ``enforce_path_gate=False`` disables the domain path globs inside inspect/preprocess.
+    """
     profile = get_domain_profile(domain_id)
-    allowed = set(allowed_tools_for(domain_id))
+    allowed = set(visible_tools if visible_tools is not None else allowed_tools_for(domain_id))
     keywords = list(profile.get("catalog_keywords") or [])
 
     tools: list[StructuredTool] = []
@@ -62,7 +72,7 @@ def build_langchain_tools(domain_id: str = "general_manufacturing") -> list[Stru
     if "inspect_dataset" in allowed:
 
         def _inspect(path_or_name: str) -> str:
-            return _as_json(inspect_dataset(path_or_name, domain_id=domain_id))
+            return _as_json(inspect_dataset(path_or_name, domain_id=domain_id, enforce_path_gate=enforce_path_gate))
 
         tools.append(
             StructuredTool.from_function(
@@ -75,7 +85,7 @@ def build_langchain_tools(domain_id: str = "general_manufacturing") -> list[Stru
     if "preprocess_data" in allowed:
 
         def _preprocess(path_or_name: str) -> str:
-            return _as_json(preprocess_data(path_or_name, domain_id=domain_id))
+            return _as_json(preprocess_data(path_or_name, domain_id=domain_id, enforce_path_gate=enforce_path_gate))
 
         tools.append(
             StructuredTool.from_function(

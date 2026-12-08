@@ -20,8 +20,11 @@ def _resolve_path(path_or_name: str) -> Path:
         ROOT_DIR / "data" / "agentic_layer" / "samples" / path_or_name,
         ROOT_DIR / "data" / "samples" / path_or_name,
     ]
+    sandbox = (ROOT_DIR / "data").resolve()
     for path in candidates:
         if path.exists() and path.is_file():
+            if not path.resolve().is_relative_to(sandbox):
+                raise PermissionError(f"Path outside KMX data directory: {path_or_name}")
             return path
     raise FileNotFoundError(f"Dataset not found: {path_or_name}")
 
@@ -67,11 +70,12 @@ def inspect_dataset(
     *,
     max_rows: int = 5,
     domain_id: str = "general_manufacturing",
+    enforce_path_gate: bool = True,
 ) -> dict[str, Any]:
     """Inspect CSV/JSON manufacturing dataset structure, types, and missingness."""
     started = time.perf_counter()
     gate = path_allowed(path_or_name, domain_id)
-    if not gate.get("allowed"):
+    if enforce_path_gate and not gate.get("allowed"):
         return tool_result(
             tool="inspect_dataset",
             ok=False,

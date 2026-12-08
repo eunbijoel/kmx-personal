@@ -19,6 +19,7 @@ from deepagents_code.agent import _add_interrupt_on, create_cli_agent
 
 from kmx_agent import events as ev
 from kmx_agent.domain.profiles import get_domain_profile
+from kmx_agent.domain.prompt import render_domain_rules
 from kmx_agent.evaluation.metrics import tool_content_ok
 from kmx_agent.events import AgentEvent
 from kmx_agent.fallback_runtime import run_fallback
@@ -76,10 +77,24 @@ class KmxDeepAgentsBridge:
         auto_approve: bool = True,
         allow_fallback: bool = True,
         timeout_s: float | None = None,
+        rules_prompt_domain_id: str | None = None,
+        visible_tools: list[str] | None = None,
+        enforce_path_gate: bool = True,
+        seed: int | None = None,
     ) -> None:
+        """``domain_id`` binds tool behaviour, default tool visibility and the path gate.
+
+        ``rules_prompt_domain_id`` replaces the profile line of the system prompt with the
+        rendered domain-rules block of that domain; ``visible_tools`` / ``enforce_path_gate``
+        override registration and the in-tool path gate; ``seed`` is passed to Ollama.
+        """
         self.domain_id = domain_id
         self.profile = get_domain_profile(domain_id)
         self.model = normalize_model(model or (self.profile.get("ai_models") or [None])[0])
+        self.rules_prompt_domain_id = rules_prompt_domain_id
+        self.visible_tools = visible_tools
+        self.enforce_path_gate = enforce_path_gate
+        self.seed = seed
         self.data_dir = Path(data_dir or DEFAULT_DATA_DIR)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.cwd = DEFAULT_CWD
@@ -91,10 +106,34 @@ class KmxDeepAgentsBridge:
         self._checkpointer = SqliteSaver(self._conn)
         self._agent = None
 
+    def build_tools(self):
+        return build_langchain_tools(
+            self.domain_id,
+            visible_tools=self.visible_tools,
+            enforce_path_gate=self.enforce_path_gate,
+        )
+
+    def system_prompt(self, tools) -> str:
+        if self.rules_prompt_domain_id:
+            return SYSTEM_PROMPT + "\n" + render_domain_rules(self.rules_prompt_domain_id)
+        return (
+            SYSTEM_PROMPT
+            + f"\nActive domain profile: {self.domain_id} ({self.profile.get('title')})."
+            + f"\nAllowed tools: {[t.name for t in tools]}."
+        )
+
+    def _model_for_agent(self):
+        if self.seed is None:
+            return self.model
+        resolved = _deepagents_agent._resolve_retry_owned_model(self.model, None)
+        if resolved is None:
+            raise RuntimeError(f"Cannot resolve model {self.model} to apply seed")
+        return resolved.model_copy(update={"seed": self.seed})
+
     @property
     def agent(self):
         if self._agent is None:
-            tools = build_langchain_tools(self.domain_id)
+            tools = self.build_tools()
             # Extend deepagents HITL map so KMX custom tools can interrupt when
             # auto_approve=False (stock map only covers shell/file/web tools).
             original = _deepagents_agent._add_interrupt_on
@@ -116,12 +155,10 @@ class KmxDeepAgentsBridge:
             _deepagents_agent._add_interrupt_on = _kmx_interrupt_on  # type: ignore[assignment]
             try:
                 self._agent, _ = create_cli_agent(
-                    self.model,
+                    self._model_for_agent(),
                     f"kmx-agentic-{self.domain_id}",
                     tools=tools,
-                    system_prompt=SYSTEM_PROMPT
-                    + f"\nActive domain profile: {self.domain_id} ({self.profile.get('title')})."
-                    + f"\nAllowed tools: {[t.name for t in tools]}.",
+                    system_prompt=self.system_prompt(tools),
                     interactive=False,
                     auto_approve=self.auto_approve,
                     enable_ask_user=False,

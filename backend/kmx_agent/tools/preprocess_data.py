@@ -15,11 +15,12 @@ def preprocess_data(
     path_or_name: str,
     *,
     domain_id: str = "general_manufacturing",
+    enforce_path_gate: bool = True,
 ) -> dict[str, Any]:
     """Run KMX manufacturing preprocess on a CSV/JSON dataset (read-only summary)."""
     started = time.perf_counter()
     gate = path_allowed(path_or_name, domain_id)
-    if not gate.get("allowed"):
+    if enforce_path_gate and not gate.get("allowed"):
         return tool_result(
             tool="preprocess_data",
             ok=False,

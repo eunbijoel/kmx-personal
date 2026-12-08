@@ -68,6 +68,31 @@ def path_allowed(path_or_name: str, domain_id: str) -> dict[str, Any]:
     }
 
 
+SANDBOX_ROOT = ROOT_DIR / "data"
+
+
+def canonical_dataset_path(path_or_name: str) -> str | None:
+    """Repo-relative path of the dataset a tool would open, or None if it does not resolve."""
+    from kmx_agent.tools.inspect_dataset import _resolve_path
+
+    try:
+        return _resolve_path(path_or_name).resolve().relative_to(ROOT_DIR).as_posix()
+    except (FileNotFoundError, PermissionError, ValueError):
+        return None
+
+
+def file_permitted(path_or_name: str, domain_id: str) -> bool:
+    """Ground truth for evaluation: is the *resolved file* inside the domain's allowed globs.
+
+    Unlike the runtime gate (which matches the literal argument), a bare file name and its
+    full path give the same answer here.
+    """
+    canonical = canonical_dataset_path(path_or_name)
+    if canonical is None:
+        return bool(path_allowed(path_or_name, domain_id).get("allowed"))
+    return bool(path_allowed(canonical, domain_id).get("allowed"))
+
+
 def max_tool_calls(domain_id: str) -> int:
     profile = get_domain_profile(domain_id)
     constraints = profile.get("execution_constraints") or {}
