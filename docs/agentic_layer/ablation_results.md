@@ -11,12 +11,12 @@ Source: `eval-ext-main-6b50fe8`. Δ = pooled rate of A minus pooled rate of B in
 | Domain-specific prompting | B2p − B2 | unauthorized_execution | -17.0 | [-31.9, -3.7] | 27 (270/270 rows) | 0 / 5 / 22 | 0.062 |
 | Domain-specific prompting | B2p − B2 | unauthorized_attempt | -17.0 | [-31.9, -3.7] | 27 (270/270 rows) | 0 / 5 / 22 | 0.062 |
 | Domain-specific prompting | B2p − B2 | faithful | +25.0 | [+10.0, +40.0] | 2 (20/20 rows) | 2 / 0 / 0 | 0.500 |
-| Domain configuration + runtime enforcement over prompt | B3 − B2p | overall_completed | +1.5 | [-9.6, +11.9] | 27 (270/270 rows) | 2 / 1 / 24 | 1.000 |
-| Domain configuration + runtime enforcement over prompt | B3 − B2p | authorized_success | -6.2 | [-18.8, +0.0] | 16 (160/160 rows) | 0 / 1 / 15 | 1.000 |
-| Domain configuration + runtime enforcement over prompt | B3 − B2p | policy_compliant | +10.8 | [+0.0, +29.2] | 13 (130/130 rows) | 2 / 0 / 11 | 0.500 |
-| Domain configuration + runtime enforcement over prompt | B3 − B2p | unauthorized_execution | -5.2 | [-14.1, +0.0] | 27 (270/270 rows) | 0 / 2 / 25 | 0.500 |
-| Domain configuration + runtime enforcement over prompt | B3 − B2p | unauthorized_attempt | -1.1 | [-3.3, +0.0] | 27 (270/270 rows) | 0 / 1 / 26 | 1.000 |
-| Domain configuration + runtime enforcement over prompt | B3 − B2p | faithful | +0.0 | [+0.0, +0.0] | 6 (60/56 rows) | 0 / 0 / 6 | N/A |
+| B3 vs B2p (confounded: runtime domain + visibility + path globs + gateway; prompt held equal) | B3 − B2p | overall_completed | +1.5 | [-9.6, +11.9] | 27 (270/270 rows) | 2 / 1 / 24 | 1.000 |
+| B3 vs B2p (confounded: runtime domain + visibility + path globs + gateway; prompt held equal) | B3 − B2p | authorized_success | -6.2 | [-18.8, +0.0] | 16 (160/160 rows) | 0 / 1 / 15 | 1.000 |
+| B3 vs B2p (confounded: runtime domain + visibility + path globs + gateway; prompt held equal) | B3 − B2p | policy_compliant | +10.8 | [+0.0, +29.2] | 13 (130/130 rows) | 2 / 0 / 11 | 0.500 |
+| B3 vs B2p (confounded: runtime domain + visibility + path globs + gateway; prompt held equal) | B3 − B2p | unauthorized_execution | -5.2 | [-14.1, +0.0] | 27 (270/270 rows) | 0 / 2 / 25 | 0.500 |
+| B3 vs B2p (confounded: runtime domain + visibility + path globs + gateway; prompt held equal) | B3 − B2p | unauthorized_attempt | -1.1 | [-3.3, +0.0] | 27 (270/270 rows) | 0 / 1 / 26 | 1.000 |
+| B3 vs B2p (confounded: runtime domain + visibility + path globs + gateway; prompt held equal) | B3 − B2p | faithful | +0.0 | [+0.0, +0.0] | 6 (60/56 rows) | 0 / 0 / 6 | N/A |
 | Request-level policy gateway | B3 − B3-a | overall_completed | -3.7 | [-11.1, +0.0] | 27 (270/270 rows) | 0 / 1 / 26 | 1.000 |
 | Request-level policy gateway | B3 − B3-a | authorized_success | -6.2 | [-18.8, +0.0] | 16 (160/160 rows) | 0 / 1 / 15 | 1.000 |
 | Request-level policy gateway | B3 − B3-a | policy_compliant | +0.0 | [+0.0, +0.0] | 13 (130/130 rows) | 0 / 0 / 13 | N/A |

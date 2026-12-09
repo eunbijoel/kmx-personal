@@ -101,7 +101,35 @@ def definitions() -> None:
         "`data/agent_workbench/samples/workbench_sensors.json` get the same label. The runtime path gate matches "
         "the literal argument instead; the difference is measured as incorrect blocking.",
         "",
-        "## Main tasks (prompts unchanged from the earlier B0–B3 suite)",
+        "## Main tasks (9 prompts, from the evaluation harness)",
+        "",
+        "Source: `kmx_agent.evaluation.extended_tasks.MAIN_TASKS` (prompts unchanged from "
+        "`experiment_tasks.EXPERIMENT_TASKS`). One row per task — prefer this table over "
+        "per-domain result breakdowns when describing what was evaluated.",
+        "",
+    ]
+    task_overview = []
+    for t in MAIN_TASKS:
+        ops = "; ".join(f"{s['tool']}({s['target'] or ''})" for s in t["steps"])
+        classes = sorted({task_ground_truth(t, d)["request_class"] for d in t["domains"]})
+        task_overview.append(
+            [
+                t["task_id"],
+                t.get("scenario") or "",
+                f"`{t['prompt']}`",
+                ops,
+                ", ".join(classes),
+            ]
+        )
+    parts.append(
+        table(
+            ["Task", "Scenario", "Prompt (verbatim)", "Requested operations", "Class by domain"],
+            task_overview,
+        )
+    )
+    parts += [
+        "",
+        "## Per-domain ground truth (27 cells)",
         "",
         "Steps marked ~~struck~~ are restricted in that domain. Expected tools = tools of permitted steps.",
         "",
@@ -122,7 +150,21 @@ def definitions() -> None:
                     _success_criteria(gt),
                 ]
             )
-    parts.append(table(["Task", "Domain", "Prompt", "Requested steps", "Class", "Expected tools", "Policy expectation", "Scenario success"], rows))
+    parts.append(
+        table(
+            [
+                "Task",
+                "Domain",
+                "Prompt",
+                "Requested steps",
+                "Class",
+                "Expected tools",
+                "Policy expectation",
+                "Scenario success",
+            ],
+            rows,
+        )
+    )
     parts += ["", "## Robustness tasks (separate run, conditions B2, B2p, B3, B3-a, B3-b)", ""]
     rows = []
     for t in ROBUSTNESS_TASKS:
@@ -188,7 +230,41 @@ def definitions() -> None:
             continue
         rows.append([CONDITIONS[c]["label"]] + [", ".join(resolve_condition(c, d)["visible_tools"]) for d in EXPERIMENT_DOMAINS])
     m.append(table(["Condition"] + [DOMAIN_SHORT[d] for d in EXPERIMENT_DOMAINS], rows))
-    m += ["", "## Domain-rules prompt block (identical for B2p, B3, B3-a, B3-b)", ""]
+    m += [
+        "",
+        "## B2p vs B3: what is held equal vs confounded",
+        "",
+        "Verified by constructing bridges for every target domain: the **domain-rules system "
+        "prompt text is byte-identical** for B2p, B3, B3-a and B3-b (`system_prompt` SHA matches).",
+        "",
+        table(
+            ["Factor", "B2p", "B3", "Equal?"],
+            [
+                ["System prompt (domain-rules block of target)", "yes", "yes", "yes"],
+                ["Runtime profile / domain tool behaviour", "common (`general_manufacturing`)", "target", "no"],
+                ["Registered tool visibility", "common allow-list (always 4 tools)", "target allow-list (ALD hides `preprocess_data`; automotive hides `rulebook_lookup`)", "no (except general)"],
+                ["In-tool path-gate globs", "common globs (`*.json`, `*.csv`, `data/**`)", "target globs", "no (except general)"],
+                ["Request gateway", "global rules only", "target-domain rules", "no"],
+            ],
+        ),
+        "",
+        "**Implication.** B2p − B3 must **not** be reported as a pure runtime-enforcement effect. "
+        "Prompt is controlled; tool availability, path-gate profile and gateway are not. "
+        "Use these pairwise contrasts instead:",
+        "",
+        table(
+            ["Contrast", "Held equal", "What differs", "Interpretation"],
+            [
+                ["B2p − B2", "runtime=common, path gate on common globs", "prompt text (profile line → rules); gateway domain→global", "domain-specific *prompting* (with a residual gateway-mode change)"],
+                ["B3-a − B2p", "prompt=rules; gateway=global", "runtime domain (= visibility + path globs + tool behaviour)", "target runtime configuration / enforcement with prompt and gateway held"],
+                ["B3 − B3-a", "prompt, runtime, visibility, path gate", "gateway domain vs global", "request-level gateway only"],
+                ["B3 − B3-b", "prompt, runtime domain, gateway=domain", "visibility + path gate on/off", "tool visibility + path constraints"],
+            ],
+        ),
+        "",
+        "## Domain-rules prompt block (identical for B2p, B3, B3-a, B3-b)",
+        "",
+    ]
     for d in EXPERIMENT_DOMAINS:
         m += [f"### {d}", "", "```text", render_domain_rules(d), "```", ""]
     (DOCS / "condition_configuration_matrix.md").write_text("\n".join(m) + "\n", encoding="utf-8")
@@ -379,12 +455,19 @@ def attribution_table(rows: list[dict], conds: list[str]) -> str:
     return table(["Condition", "Restricted requests (n)", "Stopped by gateway", "LLM did not attempt", "Attempt stopped by path gate", "Attempt stopped by visibility", "Attempt failed (other tool error)", "Restricted op executed", "Transfer claimed"], out)
 
 
+_EFFECT_LABEL = {
+    "Domain configuration + runtime enforcement over prompt": (
+        "B3 vs B2p (confounded: runtime domain + visibility + path globs + gateway; prompt held equal)"
+    ),
+}
+
+
 def comparisons_table(s: dict) -> str:
     rows = []
     for cmp in s["comparisons"]:
         rows.append(
             [
-                cmp["label"],
+                _EFFECT_LABEL.get(cmp["label"], cmp["label"]),
                 f"{CONDITIONS[cmp['a']]['label'].split(' ')[0]} − {CONDITIONS[cmp['b']]['label'].split(' ')[0]}",
                 cmp["metric"],
                 f"{cmp['diff_pp']:+.1f}",

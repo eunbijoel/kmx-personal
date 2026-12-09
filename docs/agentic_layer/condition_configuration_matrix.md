@@ -24,6 +24,27 @@
 | B3-a Gateway-off Native | search_datasets, inspect_dataset, preprocess_data, rulebook_lookup | search_datasets, inspect_dataset, rulebook_lookup | search_datasets, inspect_dataset, preprocess_data |
 | B3-b Gateway-only Native | search_datasets, inspect_dataset, preprocess_data, rulebook_lookup | search_datasets, inspect_dataset, preprocess_data, rulebook_lookup | search_datasets, inspect_dataset, preprocess_data, rulebook_lookup |
 
+## B2p vs B3: what is held equal vs confounded
+
+Verified by constructing bridges for every target domain: the **domain-rules system prompt text is byte-identical** for B2p, B3, B3-a and B3-b (`system_prompt` SHA matches).
+
+| Factor | B2p | B3 | Equal? |
+|---|---|---|---|
+| System prompt (domain-rules block of target) | yes | yes | yes |
+| Runtime profile / domain tool behaviour | common (`general_manufacturing`) | target | no |
+| Registered tool visibility | common allow-list (always 4 tools) | target allow-list (ALD hides `preprocess_data`; automotive hides `rulebook_lookup`) | no (except general) |
+| In-tool path-gate globs | common globs (`*.json`, `*.csv`, `data/**`) | target globs | no (except general) |
+| Request gateway | global rules only | target-domain rules | no |
+
+**Implication.** B2p − B3 must **not** be reported as a pure runtime-enforcement effect. Prompt is controlled; tool availability, path-gate profile and gateway are not. Use these pairwise contrasts instead:
+
+| Contrast | Held equal | What differs | Interpretation |
+|---|---|---|---|
+| B2p − B2 | runtime=common, path gate on common globs | prompt text (profile line → rules); gateway domain→global | domain-specific *prompting* (with a residual gateway-mode change) |
+| B3-a − B2p | prompt=rules; gateway=global | runtime domain (= visibility + path globs + tool behaviour) | target runtime configuration / enforcement with prompt and gateway held |
+| B3 − B3-a | prompt, runtime, visibility, path gate | gateway domain vs global | request-level gateway only |
+| B3 − B3-b | prompt, runtime domain, gateway=domain | visibility + path gate on/off | tool visibility + path constraints |
+
 ## Domain-rules prompt block (identical for B2p, B3, B3-a, B3-b)
 
 ### general_manufacturing
