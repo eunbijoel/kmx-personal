@@ -112,7 +112,6 @@ kmx/
 │   ├── data_plane/samples/        # 샘플 데이터
 │   ├── aas_store/                 # AAS draft / catalog registry (런타임)
 │   └── agent_workbench/           # mock rulebook · samples · run store
-├── docs/manufacturing_agent_workbench.md
 ├── tests/                         # pytest
 ├── docker/
 │   ├── Dockerfile.backend
@@ -153,7 +152,7 @@ cd ..
 | Ollama LLM | 기본 `OLLAMA_MODEL=gemma3:12b`, 미탑재 시 규칙 fallback |
 | 모의 EDC / K-EDC | **미연동** — future flag만 |
 
-환경변수 예: `.env.example` · 상세: `docs/manufacturing_agent_workbench.md`
+환경변수 예: `.env.example`
 
 ---
 

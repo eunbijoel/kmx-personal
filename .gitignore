@@ -14,3 +14,4 @@ _ref/
 data/agent_runtime/
 data/agentic_layer/eval_results/
 !data/agentic_layer/eval_results/.gitkeep
+docs/
