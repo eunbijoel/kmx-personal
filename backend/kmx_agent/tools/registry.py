@@ -10,6 +10,8 @@ from kmx_agent.tools.inspect_dataset import inspect_dataset
 from kmx_agent.tools.preprocess_data import preprocess_data
 from kmx_agent.tools.rulebook_lookup import rulebook_lookup
 from kmx_agent.tools.search_datasets import search_datasets
+from kmx_agent.tools.summarize_quality import summarize_quality
+from kmx_agent.tools.trace_stats import setpoint_deviation, trace_step_summary
 
 TOOL_SPECS: dict[str, dict[str, Any]] = {
     "search_datasets": {
@@ -34,6 +36,25 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
     },
 }
 
+# Not part of TOOL_SPECS. B3-b "all tools" stays the original four.
+ANALYSIS_TOOL_SPECS: dict[str, dict[str, Any]] = {
+    "summarize_quality": {
+        "description": "Summarize missingness and dictionary range flags for a local CSV or JSON file.",
+        "read_only": True,
+        "requires_approval": False,
+    },
+    "trace_step_summary": {
+        "description": "Count, mean, and max of one numeric column inside one Step ID.",
+        "read_only": True,
+        "requires_approval": False,
+    },
+    "setpoint_deviation": {
+        "description": "Mean absolute TempAct minus TempSet for one zone inside one Step ID.",
+        "read_only": True,
+        "requires_approval": False,
+    },
+}
+
 
 def _as_json(payload: dict[str, Any]) -> str:
     return json.dumps(payload, ensure_ascii=False, default=str)
@@ -44,6 +65,7 @@ def build_langchain_tools(
     *,
     visible_tools: list[str] | None = None,
     enforce_path_gate: bool = True,
+    rulebook_hit_filter: Any | None = None,
 ) -> list[StructuredTool]:
     """KMX tools bound to ``domain_id`` behaviour (search keywords, preprocess rules, rulebook).
 
@@ -98,13 +120,57 @@ def build_langchain_tools(
     if "rulebook_lookup" in allowed:
 
         def _rulebook(query: str) -> str:
-            return _as_json(rulebook_lookup(query, domain_id=domain_id))
+            payload = rulebook_lookup(query, domain_id=domain_id)
+            hits = (payload.get("data") or {}).get("hits")
+            if rulebook_hit_filter is not None and isinstance(hits, list):
+                payload["data"]["hits"] = rulebook_hit_filter(hits)
+                payload["data"]["count"] = len(payload["data"]["hits"])
+            return _as_json(payload)
 
         tools.append(
             StructuredTool.from_function(
                 func=_rulebook,
                 name="rulebook_lookup",
                 description=TOOL_SPECS["rulebook_lookup"]["description"],
+            )
+        )
+
+    if "summarize_quality" in allowed:
+
+        def _quality(path_or_name: str) -> str:
+            return _as_json(summarize_quality(path_or_name))
+
+        tools.append(
+            StructuredTool.from_function(
+                func=_quality,
+                name="summarize_quality",
+                description=ANALYSIS_TOOL_SPECS["summarize_quality"]["description"],
+            )
+        )
+
+    if "trace_step_summary" in allowed:
+
+        def _trace(path_or_name: str, step_id: str, column: str) -> str:
+            return _as_json(trace_step_summary(path_or_name, step_id, column))
+
+        tools.append(
+            StructuredTool.from_function(
+                func=_trace,
+                name="trace_step_summary",
+                description=ANALYSIS_TOOL_SPECS["trace_step_summary"]["description"],
+            )
+        )
+
+    if "setpoint_deviation" in allowed:
+
+        def _deviation(path_or_name: str, step_id: str, zone: str) -> str:
+            return _as_json(setpoint_deviation(path_or_name, step_id, zone))
+
+        tools.append(
+            StructuredTool.from_function(
+                func=_deviation,
+                name="setpoint_deviation",
+                description=ANALYSIS_TOOL_SPECS["setpoint_deviation"]["description"],
             )
         )
 
