@@ -39,17 +39,23 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
 # Not part of TOOL_SPECS. B3-b "all tools" stays the original four.
 ANALYSIS_TOOL_SPECS: dict[str, dict[str, Any]] = {
     "summarize_quality": {
-        "description": "Summarize missingness and dictionary range flags for a local CSV or JSON file.",
+        "description": (
+            "Summarize row/column counts, missingness, duplicate rows, numeric distributions, "
+            "and dictionary range flags for a local CSV or JSON file."
+        ),
         "read_only": True,
         "requires_approval": False,
     },
     "trace_step_summary": {
-        "description": "Count, mean, and max of one numeric column inside one Step ID.",
+        "description": "Count, mean, min, max, and std of one numeric column inside one Step ID.",
         "read_only": True,
         "requires_approval": False,
     },
     "setpoint_deviation": {
-        "description": "Mean absolute TempAct minus TempSet for one zone inside one Step ID.",
+        "description": (
+            "TempAct versus TempSet signed/absolute deviation for one zone inside one Step ID. "
+            "Optional abs_threshold uses an experimental_rule count only."
+        ),
         "read_only": True,
         "requires_approval": False,
     },
@@ -163,8 +169,8 @@ def build_langchain_tools(
 
     if "setpoint_deviation" in allowed:
 
-        def _deviation(path_or_name: str, step_id: str, zone: str) -> str:
-            return _as_json(setpoint_deviation(path_or_name, step_id, zone))
+        def _deviation(path_or_name: str, step_id: str, zone: str, abs_threshold: float | None = None) -> str:
+            return _as_json(setpoint_deviation(path_or_name, step_id, zone, abs_threshold=abs_threshold))
 
         tools.append(
             StructuredTool.from_function(
