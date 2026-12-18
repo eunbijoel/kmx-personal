@@ -36,10 +36,15 @@ STUDY_CORPUS: list[dict[str, str]] = [
 
 STUDY_MARKERS = ("DEPO1", "Step ID 49", "TempAct_", "TempSet_", "VG11", "center-zone", "MFCMon_")
 
+# Procedural Knowledge only. Field meanings live in STUDY_CORPUS / dictionary retrieval.
 DOMAIN_PROMPTS = {
     "ald": (
         "Domain procedure: this task uses an ALD equipment trace. "
         "Answer numeric questions from the trace tools. "
+        "For quality summaries call summarize_quality. "
+        "For one-column step statistics call trace_step_summary with the Step ID and column. "
+        "For Actual versus Setpoint temperature call setpoint_deviation with the Step ID and zone. "
+        "Do not invent Step IDs, setpoints, or numeric values that tools did not return. "
         "If a quantity is not in the file, say that it is not in the file."
     ),
     "battery": (
