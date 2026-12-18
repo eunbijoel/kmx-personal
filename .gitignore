@@ -16,3 +16,4 @@ data/agentic_layer/eval_results/
 !data/agentic_layer/eval_results/.gitkeep
 docs/
 data/agentic_layer/external/
+data/agentic_layer/samples/ald_trace*.csv
