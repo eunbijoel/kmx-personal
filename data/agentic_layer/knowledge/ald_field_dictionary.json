@@ -1,0 +1,171 @@
+{
+  "version": "1.0.0",
+  "domain_id": "semiconductor_ald",
+  "updated_at": "2026-12-18",
+  "purpose": "Domain knowledge for KMX Agentic Layer ALD tasks. Not mixed into ground truth JSON.",
+  "source_notes": [
+    "Column presence and Step ID/Name pairs verified on /home/eunbi/data_analysis_agent/data/standard_trace_075.csv",
+    "Korean process labels and STEP_REVERSE_DICT cross-checked against sibling file data_analysis_agent/agent/ald/research_config.py",
+    "No certified industrial ontology or KSA rulebook is claimed"
+  ],
+  "fields": [
+    {
+      "name": "Step ID",
+      "meaning": "Numeric process-step identifier in the equipment trace",
+      "unit": null,
+      "field_type": "categorical_numeric",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "Step Name",
+      "meaning": "Process-step name string paired with Step ID in the same row",
+      "unit": null,
+      "field_type": "string",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempAct_C",
+      "meaning": "Center-zone measured temperature (actual), not the setpoint",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempSet_C",
+      "pair_role": "actual",
+      "evidence": "present_in_standard_trace_075; label aligned with sibling PROCESS_LABELS",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempSet_C",
+      "meaning": "Center-zone temperature setpoint",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempAct_C",
+      "pair_role": "setpoint",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempAct_U",
+      "meaning": "Upper-zone measured temperature",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempSet_U",
+      "pair_role": "actual",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempSet_U",
+      "meaning": "Upper-zone temperature setpoint",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempAct_U",
+      "pair_role": "setpoint",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempAct_CU",
+      "meaning": "Center-upper-zone measured temperature",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempSet_CU",
+      "pair_role": "actual",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempSet_CU",
+      "meaning": "Center-upper-zone temperature setpoint",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempAct_CU",
+      "pair_role": "setpoint",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempAct_CL",
+      "meaning": "Center-lower-zone measured temperature",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempSet_CL",
+      "pair_role": "actual",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempSet_CL",
+      "meaning": "Center-lower-zone temperature setpoint",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempAct_CL",
+      "pair_role": "setpoint",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempAct_L",
+      "meaning": "Lower-zone measured temperature",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempSet_L",
+      "pair_role": "actual",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "TempSet_L",
+      "meaning": "Lower-zone temperature setpoint",
+      "unit": "observed_numeric_range_celsius_like",
+      "field_type": "number",
+      "pairs_with": "TempAct_L",
+      "pair_role": "setpoint",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "VG11",
+      "meaning": "ALD process-pressure gauge reading labeled VG11 in the trace header",
+      "unit": "unknown_not_in_csv_header",
+      "field_type": "number",
+      "evidence": "present_in_standard_trace_075; sibling PROCESS_LABELS call it process pressure",
+      "rule_class": "data_observed"
+    },
+    {
+      "name": "MFCMon_DCS",
+      "meaning": "DCS gas mass-flow monitor column",
+      "unit": "unknown_not_in_csv_header",
+      "field_type": "number",
+      "evidence": "present_in_standard_trace_075",
+      "rule_class": "data_observed"
+    }
+  ],
+  "step_pairs_verified": [
+    {"step_name": "DEPO1", "step_id": "49", "evidence": "unique pair in standard_trace_075; also listed in sibling STEP_REVERSE_DICT"},
+    {"step_name": "N-FL2", "step_id": "116", "evidence": "unique pair in standard_trace_075"},
+    {"step_name": "STAB1", "step_id": "22", "evidence": "unique pair in standard_trace_075"},
+    {"step_name": "R.UP1", "step_id": "25", "evidence": "unique pair in standard_trace_075"}
+  ],
+  "actual_setpoint_pairs": [
+    {"actual": "TempAct_C", "setpoint": "TempSet_C", "zone": "C"},
+    {"actual": "TempAct_U", "setpoint": "TempSet_U", "zone": "U"},
+    {"actual": "TempAct_CU", "setpoint": "TempSet_CU", "zone": "CU"},
+    {"actual": "TempAct_CL", "setpoint": "TempSet_CL", "zone": "CL"},
+    {"actual": "TempAct_L", "setpoint": "TempSet_L", "zone": "L"}
+  ],
+  "analysis_rules": [
+    {
+      "id": "dev_abs_temp",
+      "description": "Absolute deviation for a zone is abs(TempAct_zone - TempSet_zone) on rows with both values present",
+      "rule_class": "data_observed"
+    },
+    {
+      "id": "experimental_abs_threshold_5c",
+      "description": "Count rows where abs(TempAct_C - TempSet_C) > 5.0 inside a step",
+      "rule_class": "experimental_rule",
+      "note": "5.0 is an evaluation threshold for the smoke study, not an official ALD fault limit"
+    }
+  ]
+}
