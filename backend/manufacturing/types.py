@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
@@ -56,7 +56,3 @@ def worst_flag(issues: list[ValidationIssue]) -> QualityFlag:
     if any(i.severity == QualityFlag.WARNING for i in issues):
         return QualityFlag.WARNING
     return QualityFlag.OK
-
-
-def dataclass_to_dict(obj: Any) -> dict[str, Any]:
-    return asdict(obj)
