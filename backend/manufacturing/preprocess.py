@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from manufacturing.io_loader import load_records_from_bytes, load_records_from_text
+from manufacturing.io_loader import load_records_from_bytes
 from manufacturing.normalize import build_alias_index, build_field_defs, normalize_record
 from manufacturing.quality import evaluate_common_quality, summarize_dataset_quality
 from manufacturing.robot_rules import evaluate_robot_quality, looks_like_robot_record
@@ -88,16 +88,6 @@ def preprocess_records(
         robot_rules_applied=apply_robot,
         field_alias_hits=alias_hits,
     )
-
-
-def preprocess_text(
-    content: str,
-    *,
-    filename: str = "upload.json",
-    robot_mode: RobotMode = "auto",
-) -> PreprocessResult:
-    records = load_records_from_text(content, filename=filename)
-    return preprocess_records(records, robot_mode=robot_mode)
 
 
 def preprocess_bytes(
