@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 EventType = Literal[
@@ -77,7 +77,3 @@ def error(message: str) -> AgentEvent:
 
 def done(*, interrupted: bool = False) -> AgentEvent:
     return AgentEvent("done", {"interrupted": interrupted})
-
-
-def event_to_dict(event: AgentEvent) -> dict[str, Any]:
-    return event.to_dict()
