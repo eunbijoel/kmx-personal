@@ -145,8 +145,3 @@ def apply_preprocess_domain_rules(
 
     out["domain_adaptation"] = annotations
     return out
-
-
-def sample_root_boosts(domain_id: str) -> list[str]:
-    profile = get_domain_profile(domain_id)
-    return [str(x) for x in (profile.get("sample_hints") or [])]
