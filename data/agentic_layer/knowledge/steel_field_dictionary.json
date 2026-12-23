@@ -1,0 +1,109 @@
+{
+  "version": "1.0.0",
+  "domain_id": "steel_manufacturing",
+  "updated_at": "2026-12-23",
+  "purpose": "Domain knowledge for the K study. Not a source of numeric ground truth.",
+  "official_source": {
+    "title": "Steel Industry Energy Consumption",
+    "repository": "UCI Machine Learning Repository",
+    "dataset_id": 851,
+    "url": "https://archive.ics.uci.edu/dataset/851/steel+industry+energy+consumption",
+    "doi": "10.24432/C52G8C",
+    "citation": "V E, S., Shin, C., & Cho, Y. (2021). Steel Industry Energy Consumption [Dataset]. UCI Machine Learning Repository.",
+    "paper": "Sathishkumar V E, Changsun Shin, Yongyun Cho. 2021. Efficient energy consumption prediction model for a data analytic-enabled industry building in a smart city. Building Research & Information, 49(1), 127-143.",
+    "license": "CC BY 4.0",
+    "donated": "2023-08-13",
+    "accessed": "2026-12-23",
+    "site": "DAEWOO Steel Co. Ltd, Gwangyang, South Korea"
+  },
+  "page_claims_recorded_as_written": [
+    "The page lists 9 features. The downloaded file has 11 columns.",
+    "WeekStatus is described as Weekend (0) or Weekday (1). The file stores the words Weekday and Weekend.",
+    "CO2(tCO2) has a blank description in the variables table. The additional variable text says tCO2(CO2), Continuous, ppm.",
+    "Load_Type is absent from the variables table. The additional text lists Light Load, Medium Load, Maximum Load."
+  ],
+  "fields": [
+    {
+      "name": "Usage_kWh",
+      "official_description": "Industry Energy Consumption",
+      "unit": "kWh",
+      "aliases": ["industry energy consumption", "energy consumption", "전력 사용량", "에너지 사용량", "전력사용량"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "Lagging_Current_Reactive.Power_kVarh",
+      "official_description": "Lagging Current reactive power",
+      "unit": "kVarh",
+      "aliases": ["lagging reactive power", "지상 무효전력", "지상무효전력"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "Leading_Current_Reactive_Power_kVarh",
+      "official_description": "Leading Current reactive power",
+      "unit": "kVarh",
+      "aliases": ["leading reactive power", "진상 무효전력", "진상무효전력"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "CO2(tCO2)",
+      "official_description": "tCO2(CO2)",
+      "unit": "ppm",
+      "unit_note": "The UCI additional-variable text states ppm. The column name contains tCO2. Both are recorded; neither is rewritten.",
+      "aliases": ["carbon dioxide", "CO2", "이산화탄소", "이산화 탄소"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "Lagging_Current_Power_Factor",
+      "official_description": "Lagging Current power factor",
+      "unit": "%",
+      "aliases": ["lagging power factor", "지상 역률", "지상역률"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "Leading_Current_Power_Factor",
+      "official_description": "Leading Current Power factor",
+      "unit": "%",
+      "aliases": ["leading power factor", "진상 역률", "진상역률"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "NSM",
+      "official_description": "Number of Seconds from midnight",
+      "unit": "s",
+      "aliases": ["seconds from midnight", "자정부터의 초", "자정 이후 초", "자정", "초"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "WeekStatus",
+      "official_description": "Weekend (0) or a Weekday (1)",
+      "unit": null,
+      "file_labels_observed": ["Weekday", "Weekend"],
+      "aliases": ["week status", "주중 주말", "주말 여부", "주중", "주말", "weekday", "weekend"],
+      "rule_class": "official_uci_page",
+      "file_label_rule_class": "data_observed"
+    },
+    {
+      "name": "Day_of_week",
+      "official_description": "Sunday, Monday, ..., Saturday",
+      "unit": null,
+      "aliases": ["day of week", "요일"],
+      "rule_class": "official_uci_page"
+    },
+    {
+      "name": "Load_Type",
+      "official_description": "Light Load, Medium Load, Maximum Load",
+      "unit": null,
+      "file_labels_observed": ["Light_Load", "Medium_Load", "Maximum_Load"],
+      "aliases": ["load type", "부하 유형", "부하유형", "최대 부하", "maximum load", "조업 부하", "부하", "등급"],
+      "rule_class": "official_uci_page",
+      "file_label_rule_class": "data_observed"
+    },
+    {
+      "name": "date",
+      "official_description": "Date column. The variables table gives no further description.",
+      "unit": null,
+      "aliases": ["날짜"],
+      "rule_class": "official_uci_page"
+    }
+  ]
+}
