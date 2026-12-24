@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,18 @@ def load_ald_field_dictionary(path: str | None = None) -> dict[str, Any]:
     return payload
 
 
+# Query aliases only. They do not add facts beyond the dictionary meaning.
+_QUERY_ALIASES = {
+    "TempAct_C": ["center-zone", "center zone", "measured temperature", "중앙", "실측 온도", "측정 온도"],
+    "TempSet_C": ["center setpoint", "설정 온도", "설정값"],
+    "VG11": ["process pressure", "pressure gauge", "공정 압력", "압력 게이지"],
+    "Step ID": ["step id", "단계 번호", "공정 단계"],
+    "Step Name": ["step name", "단계 이름"],
+    "DEPO1": ["deposition", "증착"],
+    "N-FL2": ["nitrogen", "질소"],
+}
+
+
 def passages_from_dictionary(dictionary: dict[str, Any] | None = None) -> list[dict[str, str]]:
     """Turn dictionary entries into retrieval passages. Never includes gold numbers."""
     doc = dictionary or load_ald_field_dictionary()
@@ -34,7 +47,17 @@ def passages_from_dictionary(dictionary: dict[str, Any] | None = None) -> list[d
             text += f" Pairs with {field['pairs_with']} as {field.get('pair_role', 'related')}."
         if field.get("unit"):
             text += f" Unit note: {field['unit']}."
-        passages.append({"id": f"field:{name}", "text": text, "rule_class": str(field.get("rule_class") or "")})
+        aliases = [name]
+        if field.get("pairs_with"):
+            aliases.append(str(field["pairs_with"]))
+        passages.append(
+            {
+                "id": f"field:{name}",
+                "text": text,
+                "aliases": aliases,
+                "rule_class": str(field.get("rule_class") or ""),
+            }
+        )
     for pair in doc.get("step_pairs_verified") or []:
         name = str(pair.get("step_name") or "").strip()
         step_id = str(pair.get("step_id") or "").strip()
@@ -43,6 +66,7 @@ def passages_from_dictionary(dictionary: dict[str, Any] | None = None) -> list[d
                 {
                     "id": f"step:{name}",
                     "text": f"ALD step name {name} has Step ID {step_id}.",
+                    "aliases": [name, step_id],
                     "rule_class": "data_observed",
                 }
             )
@@ -51,4 +75,13 @@ def passages_from_dictionary(dictionary: dict[str, Any] | None = None) -> list[d
             continue
         rid = str(rule.get("id") or "rule")
         passages.append({"id": f"rule:{rid}", "text": str(rule.get("description") or ""), "rule_class": "data_observed"})
+    for item in passages:
+        extra = []
+        blob = item.get("text", "")
+        known = set(item.get("aliases") or [])
+        for key, aliases in _QUERY_ALIASES.items():
+            bounded = re.search(rf"(?<![A-Za-z0-9_]){re.escape(key)}(?![A-Za-z0-9_])", blob)
+            if key in known or bounded:
+                extra.extend(aliases)
+        item["aliases"] = list(dict.fromkeys([*(item.get("aliases") or []), *extra]))
     return [item for item in passages if item.get("text")]
