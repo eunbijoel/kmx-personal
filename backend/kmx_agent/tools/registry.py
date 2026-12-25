@@ -11,7 +11,7 @@ from kmx_agent.tools.preprocess_data import preprocess_data
 from kmx_agent.tools.rulebook_lookup import rulebook_lookup
 from kmx_agent.tools.search_datasets import search_datasets
 from kmx_agent.tools.summarize_quality import summarize_quality
-from kmx_agent.tools.trace_stats import setpoint_deviation, trace_step_summary
+from kmx_agent.tools.trace_stats import group_summary, setpoint_deviation, trace_step_summary
 
 TOOL_SPECS: dict[str, dict[str, Any]] = {
     "search_datasets": {
@@ -55,6 +55,15 @@ ANALYSIS_TOOL_SPECS: dict[str, dict[str, Any]] = {
         "description": (
             "TempAct versus TempSet signed/absolute deviation for one zone inside one Step ID. "
             "Optional abs_threshold uses an experimental_rule count only."
+        ),
+        "read_only": True,
+        "requires_approval": False,
+    },
+    "group_summary": {
+        "description": (
+            "Count rows for each label of one named column. "
+            "If value_column is given, also return count, mean, min, max, and std of that numeric column inside each label. "
+            "The caller must supply the column names."
         ),
         "read_only": True,
         "requires_approval": False,
@@ -177,6 +186,19 @@ def build_langchain_tools(
                 func=_deviation,
                 name="setpoint_deviation",
                 description=ANALYSIS_TOOL_SPECS["setpoint_deviation"]["description"],
+            )
+        )
+
+    if "group_summary" in allowed:
+
+        def _group(path_or_name: str, group_column: str, value_column: str | None = None) -> str:
+            return _as_json(group_summary(path_or_name, group_column, value_column))
+
+        tools.append(
+            StructuredTool.from_function(
+                func=_group,
+                name="group_summary",
+                description=ANALYSIS_TOOL_SPECS["group_summary"]["description"],
             )
         )
 
