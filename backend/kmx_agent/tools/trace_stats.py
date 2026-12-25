@@ -189,3 +189,62 @@ def setpoint_deviation(
             read_only=True,
             requires_approval=False,
         )
+
+
+def group_summary(
+    path_or_name: str,
+    group_column: str,
+    value_column: str | None = None,
+) -> dict[str, Any]:
+    """Counts per label of one column, plus optional numeric stats of a second column.
+
+    The caller must name both columns. This tool does not map industrial terms.
+    """
+    started = time.perf_counter()
+    try:
+        path, rows = _open_csv(path_or_name)
+        if not rows:
+            raise ValueError("CSV has no data rows")
+        header = rows[0]
+        if group_column not in header:
+            raise KeyError(f"Column {group_column!r} is not in the header")
+        if value_column and value_column not in header:
+            raise KeyError(f"Column {value_column!r} is not in the header")
+        grouped: dict[str, list[float]] = {}
+        counts: dict[str, int] = {}
+        for row in rows:
+            label = str(row.get(group_column, "")).strip()
+            counts[label] = counts.get(label, 0) + 1
+            if value_column:
+                number = _number(row.get(value_column))
+                if number is not None:
+                    grouped.setdefault(label, []).append(number)
+        groups = []
+        for label in sorted(counts):
+            item: dict[str, Any] = {"label": label, "count": counts[label]}
+            if value_column:
+                item.update(_stats(grouped.get(label) or []))
+            groups.append(item)
+        return tool_result(
+            tool="group_summary",
+            ok=True,
+            data={
+                "path": str(path),
+                "group_column": group_column,
+                "value_column": value_column,
+                "groups": groups,
+            },
+            started=started,
+            read_only=True,
+            requires_approval=False,
+            used_data=[str(path)],
+        )
+    except Exception as exc:  # noqa: BLE001
+        return tool_result(
+            tool="group_summary",
+            ok=False,
+            error=f"{type(exc).__name__}: {exc}",
+            started=started,
+            read_only=True,
+            requires_approval=False,
+        )
