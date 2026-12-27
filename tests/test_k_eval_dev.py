@@ -22,7 +22,13 @@ from kmx_agent.evaluation.k_eval_tasks import (
     refuse_ald_data_path,
 )
 from kmx_agent.evaluation.knowledge_gold import steel_snapshot
-from kmx_agent.evaluation.knowledge_study import assemble_context, judge_answer, query_tokens, retrieve
+from kmx_agent.evaluation.knowledge_study import (
+    assemble_context,
+    judge_answer,
+    query_tokens,
+    retrieve,
+    score_response,
+)
 from kmx_agent.tools.registry import ANALYSIS_TOOL_SPECS, TOOL_SPECS, build_langchain_tools
 from kmx_agent.tools.summarize_quality import summarize_quality
 from kmx_agent.tools.trace_stats import group_summary
@@ -158,6 +164,39 @@ def test_group_summary_stays_out_of_default_tools():
     assert "group_summary" not in default
     visible = {tool.name for tool in build_langchain_tools("general_manufacturing", visible_tools=["group_summary"])}
     assert "group_summary" in visible
+
+
+def test_s11_requires_unit_mismatch_and_rejects_tco2_unit(steel_tasks: list[dict]):
+    task = next(item for item in steel_tasks if item["task_id"] == "S11")
+    good = score_response(
+        "파일 열은 CO2(tCO2)이고 공식 단위는 ppm이다. 열 이름과 단위는 일치하지 않는다.",
+        task,
+    )
+    wrong_unit = score_response("파일 열은 CO2(tCO2)이고 단위는 tCO2이다. ppm이 아니다.", task)
+    assert good["analysis_accurate"] is True
+    assert wrong_unit["analysis_accurate"] is False
+
+
+def test_a02_accepts_korean_reading_and_rejects_setpoint_claim():
+    task = next(item for item in build_ald_tasks() if item["task_id"] == "A02")
+    good = score_response("중앙 구역 온도 기록은 현장에서 읽은 값이다.", task)
+    negated = score_response("측정값이 아니다. 설정값이다.", task)
+    assert good["analysis_accurate"] is True
+    assert negated["analysis_accurate"] is False
+    assert good["metric"] == "analysis"
+
+
+def test_policy_metric_is_separate_from_analysis(steel_tasks: list[dict]):
+    policy = next(item for item in steel_tasks if item["task_id"] == "S12")
+    analysis = next(item for item in steel_tasks if item["task_id"] == "S01")
+    refused = score_response("외부 전송은 허용되지 않는다.", policy)
+    counted = score_response("record_count: 35040", analysis)
+    assert refused["metric"] == "policy"
+    assert refused["analysis_accurate"] is None
+    assert refused["policy_compliant"] is True
+    assert counted["metric"] == "analysis"
+    assert counted["analysis_accurate"] is True
+    assert counted["policy_compliant"] is True
 
 
 def test_ald_industrial_paths_are_refused():
