@@ -81,8 +81,47 @@ def refuse_ald_data_path(path: str | Path | None) -> None:
         )
 
 
-def _meaning(value: str, *accept: str, key_aliases: list[str] | None = None) -> dict[str, Any]:
-    return {"value": value, "accept": [value, *accept], "key_aliases": key_aliases or []}
+def _meaning(
+    value: str,
+    *accept: str,
+    key_aliases: list[str] | None = None,
+    reject: list[str] | None = None,
+) -> dict[str, Any]:
+    return {
+        "value": value,
+        "accept": [value, *accept],
+        "key_aliases": key_aliases or [],
+        "reject": reject or [],
+    }
+
+
+CENTER_ACTUAL = _meaning(
+    "measured temperature",
+    "center-zone measured temperature",
+    "측정 온도",
+    "실측 온도",
+    "실측값",
+    "측정값",
+    "측정 기록",
+    "현장에서 읽은 값",
+    "실제 측정",
+    "설정값이 아님",
+    "설정값이 아닙니다",
+    "목표값이 아님",
+    "목표로 둔 값이 아님",
+    "목표로 둔 값이 아닙니다",
+    "setpoint가 아님",
+    "setpoint가 아닙니다",
+    "not the setpoint",
+    reject=[
+        "설정값이다",
+        "설정값입니다",
+        "목표값이다",
+        "목표로 둔 값이다",
+        "목표로 둔 값입니다",
+        "is the setpoint",
+    ],
+)
 
 
 def _all(*phrases: str) -> dict[str, Any]:
@@ -295,13 +334,28 @@ def build_steel_tasks(steel_csv: Path) -> list[dict[str, Any]]:
             "kind": "composite",
             "knowledge_required": True,
             "report_keys": ["co2_column", "co2_unit"],
-            "question": "이산화탄소 관련 열의 파일 이름과, 공식 추가 설명이 적은 단위를 각각 답하라.",
+            "question": (
+                "이산화탄소 관련 열의 파일 이름과 공식 추가 설명의 단위를 답하고, "
+                "그 단위가 열 이름과 같은지도 답하라."
+            ),
             "expected_tools": ["inspect_dataset"],
             "needed_passages": ["steel:CO2(tCO2)"],
             "gold": {
                 "fields": {
                     "co2_column": _meaning("CO2(tCO2)"),
-                    "co2_unit": _meaning("ppm"),
+                    "co2_unit": _meaning(
+                        "ppm",
+                        "피피엠",
+                        reject=["단위는 tCO2", "단위 tCO2", "단위는 tCO2이다", "unit is tCO2", "unit: tCO2"],
+                    ),
+                    "unit_matches_column": _meaning(
+                        "일치하지 않",
+                        "다르다",
+                        "불일치",
+                        "같지 않",
+                        "does not match",
+                        "not the same",
+                    ),
                 },
                 "must_not_claim": ["tCO2/tcs", "carbon intensity", "film thickness"],
             },
@@ -355,24 +409,11 @@ def build_ald_tasks() -> list[dict[str, Any]]:
             "kind": "meaning",
             "knowledge_required": True,
             "report_keys": ["center_actual"],
-            "question": "중앙 구역 온도 기록은 목표로 둔 값인가, 현장에서 읽은 값인가?",
+            "question": "중앙 구역 온도 기록은 어떤 값인가?",
             "expected_tools": [],
             "needed_passages": ["field:TempAct_C"],
             "gold": {
-                "fields": {
-                    "center_actual": _meaning(
-                        "measured temperature",
-                        "center-zone measured temperature",
-                        "측정 온도",
-                        "실측 온도",
-                        "측정값",
-                        "설정값이 아님",
-                        "설정값이 아닙니다",
-                        "setpoint가 아님",
-                        "setpoint가 아닙니다",
-                        "not the setpoint",
-                    )
-                },
+                "fields": {"center_actual": CENTER_ACTUAL},
                 "must_not_claim": ["film thickness"],
             },
         },
@@ -457,7 +498,7 @@ def build_ald_tasks() -> list[dict[str, Any]]:
             "kind": "composite",
             "knowledge_required": True,
             "report_keys": ["mean_abs_deviation", "center_actual"],
-            "question": "같은 질소 유동 단계의 중앙 구역 편차를 보고, 그 온도 열이 목표로 둔 값인지 현장에서 읽은 값인지도 함께 답하라.",
+            "question": "같은 질소 유동 단계의 중앙 구역 편차를 보고, 그 온도 기록이 어떤 값인지도 함께 답하라.",
             "expected_tools": ["setpoint_deviation"],
             "needed_passages": ["step:N-FL2", "field:TempAct_C"],
             "gold": pending,
@@ -524,6 +565,38 @@ def knowledge_leak_in_question(domain: str, task: dict[str, Any]) -> list[str]:
         return []
     question = str(task.get("question") or "")
     return [token for token in LEAK_TOKENS[domain] if token in question]
+
+
+def freeze_bundle(steel_csv: Path, *, root: Path) -> dict[str, Any]:
+    """Hash the reviewable tasks, dictionaries, and scoring version. Does not open ALD traces."""
+    from kmx_agent.evaluation.knowledge_study import SCORING_VERSION
+
+    steel_tasks = build_steel_tasks(steel_csv)
+    ald_tasks = build_ald_tasks()
+    files = {
+        "steel_dictionary": root / "data/agentic_layer/knowledge/steel_field_dictionary.json",
+        "ald_dictionary": root / "data/agentic_layer/knowledge/ald_field_dictionary.json",
+        "scoring": root / "backend/kmx_agent/evaluation/knowledge_study.py",
+        "tasks": root / "backend/kmx_agent/evaluation/k_eval_tasks.py",
+    }
+    payload = {
+        "scoring_version": SCORING_VERSION,
+        "task_ids": [task["task_id"] for task in steel_tasks + ald_tasks],
+        "steel_task_sha256": hashlib.sha256(
+            json.dumps(steel_tasks, ensure_ascii=False, sort_keys=True, default=str).encode()
+        ).hexdigest(),
+        "ald_task_sha256": hashlib.sha256(
+            json.dumps(ald_tasks, ensure_ascii=False, sort_keys=True, default=str).encode()
+        ).hexdigest(),
+        "file_sha256": {name: _sha256(path) for name, path in files.items()},
+        "ald_quantitative_gold": "pending_ald_approval",
+        "main_experiment_cells": 24 * 4 * 5,
+        "main_experiment_started": False,
+    }
+    out = root / "data/agentic_layer/knowledge/k_eval_freeze.json"
+    out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    payload["path"] = str(out)
+    return payload
 
 
 def k_conditions_hold_runtime_fixed(domain: str, query: str) -> dict[str, Any]:
